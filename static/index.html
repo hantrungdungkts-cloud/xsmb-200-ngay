@@ -324,8 +324,9 @@
     }
     .ticket-head {
       display: flex;
-      justify-content: space-between;
+      justify-content: flex-start;
       align-items: center;
+      gap: 12px;
       border-bottom: 1px solid var(--border);
       padding-bottom: 6px;
       margin-bottom: 8px;
@@ -1046,12 +1047,12 @@
       if (!b) return;
       const rows = (b.trace || []).map(t => `
         <tr>
-          <td>${t.ngay_soi}<div style="color:var(--muted); font-size:0.72rem;">${t.tu_so}</div></td>
-          <td><strong>${t.so_ghep}</strong></td>
-          <td><strong style="color:var(--gold);">${t.bach_thu || '--'}</strong></td>
           <td>${t.ngay_ve}</td>
           <td>${t.ve_so === 'Gãy' ? '<span class="badge-miss">Gãy</span>' : `<span class="badge-hit">${t.ve_so}</span>`}</td>
           <td>${t.ve_bt === 'Gãy' ? '<span class="badge-miss">Gãy</span>' : `<span class="badge-lon">${t.ve_bt}</span>`}</td>
+          <td><strong>${t.so_ghep}</strong></td>
+          <td><strong style="color:var(--gold);">${t.bach_thu || '--'}</strong></td>
+          <td>${t.ngay_soi}<div style="color:var(--muted); font-size:0.72rem;">${t.tu_so}</div></td>
         </tr>
       `).join('');
       const el = document.getElementById('traceSym');
@@ -1065,7 +1066,7 @@
         </div>
         <div class="table-wrap" style="max-height:52vh;">
           <table>
-            <thead><tr><th>Soi</th><th>Song thủ</th><th>Bạch thủ</th><th>Về</th><th>KQ ST</th><th>KQ BT</th></tr></thead>
+            <thead><tr><th>Về</th><th>KQ ST</th><th>KQ BT</th><th>Song thủ</th><th>Bạch thủ</th><th>Soi</th></tr></thead>
             <tbody>${rows}</tbody>
           </table>
         </div>
@@ -1135,12 +1136,12 @@
       if (!b) return;
       const rows = (b.trace || []).map(t => `
         <tr>
-          <td>${t.ngay_soi}</td>
-          <td><strong>${t.so_ghep}</strong></td>
-          <td><strong style="color:var(--gold);">${t.bach_thu || '--'}</strong></td>
           <td>${t.ngay_ve}</td>
           <td>${t.ve_so === 'Gãy' ? '<span class="badge-miss">Gãy</span>' : `<span class="badge-hit">${t.ve_so}</span>`}</td>
           <td>${t.ve_bt === 'Gãy' ? '<span class="badge-miss">Gãy</span>' : `<span class="badge-lon">${t.ve_bt}</span>`}</td>
+          <td><strong>${t.so_ghep}</strong></td>
+          <td><strong style="color:var(--gold);">${t.bach_thu || '--'}</strong></td>
+          <td>${t.ngay_soi}</td>
         </tr>
       `).join('');
       const el = document.getElementById('traceST');
@@ -1154,7 +1155,7 @@
         </div>
         <div class="table-wrap" style="max-height:52vh;">
           <table>
-            <thead><tr><th>Soi</th><th>Song thủ</th><th>Bạch thủ</th><th>Về</th><th>KQ ST</th><th>KQ BT</th></tr></thead>
+            <thead><tr><th>Về</th><th>KQ ST</th><th>KQ BT</th><th>Song thủ</th><th>Bạch thủ</th><th>Soi</th></tr></thead>
             <tbody>${rows}</tbody>
           </table>
         </div>
@@ -1388,10 +1389,10 @@
       if (!b) return;
       const rows = (b.trace || []).map(t => `
         <tr>
-          <td>${t.ngay_soi}</td>
-          <td><strong style="color:var(--gold);">${t.bo_soi}</strong></td>
           <td>${t.ngay_ve}</td>
           <td>${t.trung ? `<span class="badge-hit">ĐB ${t.de_ve}</span>` : `<span class="badge-miss">${t.de_ve}</span>`}</td>
+          <td><strong style="color:var(--gold);">${t.bo_soi}</strong></td>
+          <td>${t.ngay_soi}</td>
         </tr>
       `).join('');
       const el = document.getElementById('traceBo');
@@ -1404,7 +1405,7 @@
         </div>
         <div class="table-wrap" style="max-height:42vh;">
           <table>
-            <thead><tr><th>Soi</th><th>Bộ soi</th><th>Về</th><th>ĐB về</th></tr></thead>
+            <thead><tr><th>Về</th><th>ĐB về</th><th>Bộ soi</th><th>Soi</th></tr></thead>
             <tbody>${rows}</tbody>
           </table>
         </div>
@@ -1474,10 +1475,10 @@
       if (!b) return;
       const rows = (b.trace || []).map(t => `
         <tr>
-          <td>${t.ngay_soi}</td>
-          <td><strong>Chạm ${t.cham}</strong></td>
           <td>${t.ngay_ve}</td>
           <td>${t.trung ? `<span class="badge-hit">ĐB ${t.de_ve}</span>` : `<span class="badge-miss">${t.de_ve}</span>`}</td>
+          <td><strong>Chạm ${t.cham}</strong></td>
+          <td>${t.ngay_soi}</td>
         </tr>
       `).join('');
       const el = document.getElementById('traceCham');
@@ -1487,7 +1488,7 @@
         </div>
         <div class="table-wrap" style="max-height:38vh;">
           <table>
-            <thead><tr><th>Soi</th><th>Chạm</th><th>Về</th><th>ĐB về</th></tr></thead>
+            <thead><tr><th>Về</th><th>ĐB về</th><th>Chạm soi</th><th>Soi</th></tr></thead>
             <tbody>${rows}</tbody>
           </table>
         </div>
