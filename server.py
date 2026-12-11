@@ -331,70 +331,93 @@ def compute_soi_cau_de(fallback_records):
                 })
         bridges_cham.sort(key=lambda x: (x["thong"], x["ty_le"]), reverse=True)
 
-        # 2. Cầu Đề 2 số (Song thủ Đề AB-BA & Bạch thủ Đề)
+        # 2. Cầu Đề theo Bộ (15 Bộ Đề chuẩn bóng dương 0-5, 1-6, 2-7, 3-8, 4-9)
+        def get_bo_de(s2):
+            a0 = min(int(s2[0]), (int(s2[0]) + 5) % 10)
+            b0 = min(int(s2[1]), (int(s2[1]) + 5) % 10)
+            return f"{min(a0, b0)}{max(a0, b0)}"
+
+        def get_bo_nums(bo_code):
+            x, y = int(bo_code[0]), int(bo_code[1])
+            xs = {x, (x + 5) % 10}
+            ys = {y, (y + 5) % 10}
+            nums = set()
+            for a in xs:
+                for b in ys:
+                    nums.add(f"{a}{b}")
+                    nums.add(f"{b}{a}")
+            return sorted(nums)
+
+        de_bo_list = [get_bo_de(d) for d in de_list]
+        bo_counter = Counter(de_bo_list)
+        all_15_bo = sorted({get_bo_de(f"{i:02d}") for i in range(100)})
+        bo_stats = []
+        for bo in all_15_bo:
+            cur_g = n
+            for idx in range(n):
+                if de_bo_list[n - 1 - idx] == bo:
+                    cur_g = idx
+                    break
+            bo_stats.append({
+                "bo": bo,
+                "so_lan": bo_counter.get(bo, 0),
+                "gan": cur_g,
+                "dan_so": ", ".join(get_bo_nums(bo)),
+            })
+        bo_stats.sort(key=lambda x: x["so_lan"], reverse=True)
+
+        bridges_bo = []
         for i in range(M):
             for j in range(i + 1, M):
                 if len(all_digits[-1]) <= max(i, j):
                     continue
-                cur_st = cur_b1 = cur_b2 = 0
-                hits_st = 0
+                cur_bo = 0
+                hits_bo = 0
                 days_p = 0
                 for k in range(n - 1):
                     if len(all_digits[k]) <= max(i, j):
-                        cur_st = cur_b1 = cur_b2 = 0
+                        cur_bo = 0
                         continue
                     days_p += 1
-                    c1 = all_digits[k][i] + all_digits[k][j]
-                    c2 = all_digits[k][j] + all_digits[k][i]
-                    nxt = de_list[k + 1]
-                    hb1 = (c1 == nxt)
-                    hb2 = (c2 == nxt)
-                    hst = hb1 or hb2
-                    if hst:
-                        hits_st += 1
-                    cur_st = cur_st + 1 if hst else 0
-                    cur_b1 = cur_b1 + 1 if hb1 else 0
-                    cur_b2 = cur_b2 + 1 if hb2 else 0
-                bt_max = max(cur_b1, cur_b2)
-                if cur_st >= 1 or bt_max >= 1:
-                    p1 = all_digits[-1][i] + all_digits[-1][j]
-                    p2 = all_digits[-1][j] + all_digits[-1][i]
-                    bt_dir = 1 if cur_b1 >= cur_b2 else 2
-                    trace_start = max(0, min(n - 1 - max(cur_st, bt_max), n - 16))
+                    bo_k = get_bo_de(all_digits[k][i] + all_digits[k][j])
+                    h = (de_bo_list[k + 1] == bo_k)
+                    if h:
+                        hits_bo += 1
+                    cur_bo = cur_bo + 1 if h else 0
+                if cur_bo >= 2:
+                    bo_pred = get_bo_de(all_digits[-1][i] + all_digits[-1][j])
+                    trace_start = max(0, min(n - 1 - cur_bo, n - 21))
                     trace = []
                     for k in range(n - 2, trace_start - 1, -1):
-                        c1 = all_digits[k][i] + all_digits[k][j]
-                        c2 = all_digits[k][j] + all_digits[k][i]
-                        bt_num = c1 if bt_dir == 1 else c2
+                        bo_k = get_bo_de(all_digits[k][i] + all_digits[k][j])
                         nxt = de_list[k + 1]
                         trace.append({
                             "ngay_soi": short_d(chrono[k]["ngay"]),
-                            "so_ghep": f"{c1}-{c2}",
-                            "bach_thu": bt_num,
+                            "bo_soi": f"Bộ {bo_k}",
                             "ngay_ve": short_d(chrono[k + 1]["ngay"]),
                             "de_ve": nxt,
-                            "trung_st": nxt in (c1, c2),
-                            "trung_bt": nxt == bt_num,
+                            "trung": de_bo_list[k + 1] == bo_k,
                         })
-                    bridges_de.append({
+                    bridges_bo.append({
                         "vi_tri_1": labels[i],
                         "vi_tri_2": labels[j],
-                        "thong": cur_st,
-                        "bt_max": bt_max,
-                        "bt_info": f"{p1}: {cur_b1}n | {p2}: {cur_b2}n",
-                        "du_bao": f"{p1} - {p2}",
-                        "ty_le": round(hits_st / max(1, days_p) * 100, 2),
+                        "thong": cur_bo,
+                        "du_bao": f"Bộ {bo_pred}",
+                        "dan_so": ", ".join(get_bo_nums(bo_pred)),
+                        "ty_le": round(hits_bo / max(1, days_p) * 100, 1),
                         "trace": trace,
                     })
-        bridges_de.sort(key=lambda x: (x["thong"], x["bt_max"], x["ty_le"]), reverse=True)
+        bridges_bo.sort(key=lambda x: (x["thong"], x["ty_le"]), reverse=True)
 
     return {
         "count": n,
         "oldest_date": chrono[0]["ngay"],
         "newest_date": chrono[-1]["ngay"],
         "latest_de": latest_de,
+        "latest_bo": get_bo_de(latest_de),
         "top_de_freq": top_de_freq,
         "top_de_gan": top_de_gan,
+        "bo_stats": bo_stats,
         "cham_freq": [{"cham": str(d), "so_lan": cham_counter.get(str(d), 0)} for d in range(10)],
         "tong_freq": [{"tong": str(d), "so_lan": tong_counter.get(str(d), 0)} for d in range(10)],
         "bac_nho_de": {
@@ -404,7 +427,7 @@ def compute_soi_cau_de(fallback_records):
             "tong_top": [{"tong": k, "so_lan": v, "ty_le": round(v / max(1, bn_n) * 100, 1)} for k, v in bn_tong_next.most_common(5)],
         },
         "bridges_cham": bridges_cham[:20],
-        "bridges_de": bridges_de[:25],
+        "bridges_bo": bridges_bo[:25],
     }
 
 

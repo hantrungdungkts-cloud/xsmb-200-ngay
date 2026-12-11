@@ -665,6 +665,10 @@
               <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;">Tần suất Tổng ĐB (0–9):</div>
               <div class="chip-list" id="de600Tong"></div>
             </div>
+            <div>
+              <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;">15 Bộ Đề (600n):</div>
+              <div class="chip-list" id="de600Bo"></div>
+            </div>
           </div>
         </div>
 
@@ -672,19 +676,19 @@
           <div class="table-wrap" style="max-height:52vh;">
             <table>
               <thead>
-                <tr><th>Cầu Đề (600n)</th><th>Thông ST</th><th>Bạch thủ</th><th>Kỳ tới</th><th>% 600n</th></tr>
+                <tr><th>Cầu Bộ Đề (600n)</th><th>Thông</th><th>Bộ kỳ tới</th><th>% 600n</th></tr>
               </thead>
-              <tbody id="tbodyBridgeDe"></tbody>
+              <tbody id="tbodyBridgeBo"></tbody>
             </table>
           </div>
-          <div class="card" id="traceDe">Chọn 1 cầu Đề để xem lịch sử.</div>
+          <div class="card" id="traceBo">Chọn 1 cầu Bộ Đề để xem lịch sử &amp; dàn số.</div>
         </div>
 
         <div class="split-layout">
           <div class="table-wrap" style="max-height:48vh;">
             <table>
               <thead>
-                <tr><th>Cầu Chạm ĐB</th><th>Thông</th><th>Chạm kỳ tới</th><th>% 600n</th></tr>
+                <tr><th>Cầu Chạm ĐB (600n)</th><th>Thông</th><th>Chạm kỳ tới</th><th>% 600n</th></tr>
               </thead>
               <tbody id="tbodyBridgeCham"></tbody>
             </table>
@@ -1164,18 +1168,19 @@
         .map(x => `<span class="chip">Chạm <strong>${x.cham}</strong>: ${x.so_lan}</span>`).join('');
       document.getElementById('de600Tong').innerHTML = (sd.tong_freq || [])
         .map(x => `<span class="chip">Tổng <strong>${x.tong}</strong>: ${x.so_lan}</span>`).join('');
+      document.getElementById('de600Bo').innerHTML = (sd.bo_stats || []).slice(0, 8)
+        .map(x => `<span class="chip">Bộ <strong>${x.bo}</strong>: ${x.so_lan} (gan ${x.gan}n)</span>`).join('');
 
-      const bDe = sd.bridges_de || [];
-      document.getElementById('tbodyBridgeDe').innerHTML = bDe.map((b, idx) => `
-        <tr class="clickable-row" onclick="showDeTrace(${idx}, this, true)">
+      const bBo = sd.bridges_bo || [];
+      document.getElementById('tbodyBridgeBo').innerHTML = bBo.map((b, idx) => `
+        <tr class="clickable-row" onclick="showBoTrace(${idx}, this, true)">
           <td><strong>${b.vi_tri_1} + ${b.vi_tri_2}</strong></td>
-          <td>${b.thong > 0 ? `<span class="badge-hit">${b.thong}n</span>` : `<span class="badge-miss">0n</span>`}</td>
-          <td><span class="badge-lon">${b.bt_info}</span></td>
+          <td><span class="badge-hit">${b.thong}n</span></td>
           <td><strong style="color:var(--gold);">${b.du_bao}</strong></td>
           <td>${b.ty_le}%</td>
         </tr>
       `).join('');
-      if (bDe.length > 0) showDeTrace(0, document.querySelector('#tbodyBridgeDe tr'), false);
+      if (bBo.length > 0) showBoTrace(0, document.querySelector('#tbodyBridgeBo tr'), false);
 
       const bCham = sd.bridges_cham || [];
       document.getElementById('tbodyBridgeCham').innerHTML = bCham.map((b, idx) => `
@@ -1189,27 +1194,29 @@
       if (bCham.length > 0) showChamTrace(0, document.querySelector('#tbodyBridgeCham tr'), false);
     }
 
-    function showDeTrace(idx, rowEl, shouldScroll = false) {
-      markSelected('tbodyBridgeDe', rowEl);
-      const b = ((currentStats.soi_cau_de || {}).bridges_de || [])[idx];
+    function showBoTrace(idx, rowEl, shouldScroll = false) {
+      markSelected('tbodyBridgeBo', rowEl);
+      const b = ((currentStats.soi_cau_de || {}).bridges_bo || [])[idx];
       if (!b) return;
       const rows = (b.trace || []).map(t => `
         <tr>
           <td>${t.ngay_soi}</td>
-          <td><strong>${t.so_ghep}</strong></td>
-          <td><strong style="color:var(--gold);">${t.bach_thu}</strong></td>
+          <td><strong style="color:var(--gold);">${t.bo_soi}</strong></td>
           <td>${t.ngay_ve}</td>
-          <td>${t.trung_st ? `<span class="badge-hit">ĐB ${t.de_ve}</span>` : `<span class="badge-miss">${t.de_ve}</span>`}</td>
+          <td>${t.trung ? `<span class="badge-hit">ĐB ${t.de_ve}</span>` : `<span class="badge-miss">${t.de_ve}</span>`}</td>
         </tr>
       `).join('');
-      const el = document.getElementById('traceDe');
+      const el = document.getElementById('traceBo');
       el.innerHTML = `
-        <div class="card-title" style="color:var(--gold); margin-bottom:8px;">
-          Cầu Đề ${b.vi_tri_1} + ${b.vi_tri_2} • Thông ST: ${b.thong}n • BT: ${b.bt_info} • Kỳ tới: ${b.du_bao}
+        <div class="card-title" style="color:var(--gold); margin-bottom:6px;">
+          Cầu Bộ ${b.vi_tri_1} + ${b.vi_tri_2} • Thông ${b.thong}n • Kỳ tới: ${b.du_bao} (${b.ty_le}% / 600n)
+        </div>
+        <div style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;">
+          Dàn số ${b.du_bao}: <strong style="color:var(--text);">${b.dan_so}</strong>
         </div>
         <div class="table-wrap" style="max-height:42vh;">
           <table>
-            <thead><tr><th>Soi</th><th>Song thủ</th><th>Bạch thủ</th><th>Về</th><th>ĐB về</th></tr></thead>
+            <thead><tr><th>Soi</th><th>Bộ soi</th><th>Về</th><th>ĐB về</th></tr></thead>
             <tbody>${rows}</tbody>
           </table>
         </div>
