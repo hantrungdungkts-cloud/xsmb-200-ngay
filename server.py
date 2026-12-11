@@ -1425,6 +1425,77 @@ def load_data():
     return records, meta
 
 
+def fetch_live_today():
+    """Lấy bảng kết quả trực tiếp mới nhất từ ketqua.vn/so-ket-qua."""
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+    }
+    req = urllib.request.Request("https://ketqua.vn/so-ket-qua", headers=headers)
+    with urllib.request.urlopen(req, timeout=15, context=ctx) as resp:
+        html = resp.read().decode("utf-8", errors="ignore")
+
+    soup = BeautifulSoup(html, "html.parser")
+    book = soup.select_one(".result-book")
+    if not book:
+        raise RuntimeError("Không tìm thấy bảng kết quả trực tiếp")
+    table = book.select_one("table")
+    header_text = table.get_text(" ", strip=True)
+    m_date = re.search(r"XSMB\s+(Thứ\s+\d+|Chủ\s+Nhật),\s*(\d{2}/\d{2}/\d{4})", header_text, re.I)
+    if m_date:
+        weekday = m_date.group(1).strip()
+        date_str = m_date.group(2).strip()
+    else:
+        m_fb = re.search(r"(\d{2}/\d{2}/\d{4})", header_text)
+        date_str = m_fb.group(1) if m_fb else datetime.datetime.now().strftime("%d/%m/%Y")
+        weekday = ""
+
+    prizes = {k: [] for k in EXPECTED_COUNTS}
+    ma_db = ""
+    current_prize = None
+    for tr in table.select("tr"):
+        cells = [c.get_text(" ", strip=True) for c in tr.select("th, td")]
+        if not cells:
+            continue
+        first = cells[0]
+        if first in EXPECTED_COUNTS:
+            current_prize = first
+            prizes[current_prize].extend([x for x in cells[1:] if re.fullmatch(r"\d+", x)])
+        elif current_prize is not None and all(re.fullmatch(r"\d+", c) for c in cells):
+            prizes[current_prize].extend(cells)
+        elif len(cells) == 1 and ("ML" in first or "-" in first) and "XSMB" not in first:
+            ma_db = first
+
+    total_got = sum(len(v) for v in prizes.values())
+    today_str = datetime.datetime.now().strftime("%d/%m/%Y")
+    is_today = (date_str == today_str)
+    is_complete = all(len(prizes[k]) == EXPECTED_COUNTS[k] for k in EXPECTED_COUNTS)
+
+    auto_synced = False
+    if is_today and is_complete:
+        recs, _ = load_data()
+        if not recs or recs[0]["ngay"] != today_str:
+            try:
+                fetch_and_update_200_days()
+                auto_synced = True
+            except Exception:
+                pass
+
+    return {
+        "ngay": date_str,
+        "thu": weekday,
+        "ma_db": ma_db,
+        "prizes": prizes,
+        "total_got": total_got,
+        "is_today": is_today,
+        "is_complete": is_complete,
+        "auto_synced": auto_synced,
+        "checked_at": datetime.datetime.now().strftime("%H:%M:%S"),
+    }
+
+
 def auto_update_loop():
     checked_slots = set()
     while True:
@@ -1465,6 +1536,14 @@ class XSMBHandler(SimpleHTTPRequestHandler):
                     return
             stats = compute_stats_and_bridges(records)
             self.send_json(200, {"meta": meta, "stats": stats, "records": records})
+            return
+
+        if parsed.path == "/api/live":
+            try:
+                live = fetch_live_today()
+                self.send_json(200, live)
+            except Exception as e:
+                self.send_json(500, {"error": str(e)})
             return
 
         if parsed.path == "/api/export.csv":

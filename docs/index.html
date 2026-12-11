@@ -144,9 +144,10 @@
     /* Compact Summary Strip */
     .summary-strip {
       display: grid;
-      grid-template-columns: 240px 1fr;
+      grid-template-columns: 1.15fr 1fr;
       gap: 12px;
       margin-bottom: 14px;
+      align-items: start;
     }
     @media (max-width: 860px) {
       .summary-strip { grid-template-columns: 1fr; }
@@ -406,10 +407,25 @@
     <div id="tabResults" class="tab-pane active">
       <div class="summary-strip">
         <div class="card">
-          <div class="card-title">Kỳ mới nhất</div>
-          <div id="latestDate" style="font-weight:600; font-size:0.85rem; margin-bottom:4px;">--</div>
-          <div class="latest-db" id="latestDB">-----</div>
-          <div id="latestG1" style="color:var(--sky); font-size:0.85rem; margin-top:4px; font-weight:600;">G1: --</div>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+            <div class="card-title" style="margin:0; color:var(--danger);">🔴 Trực Tiếp Kết Quả XSMB</div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span id="liveStatusBadge" class="badge-lon">Đang tải...</span>
+              <button class="btn-secondary" style="padding:4px 10px; font-size:0.78rem;" onclick="fetchLive(true)">⚡ Quay trực tiếp</button>
+            </div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; font-size:0.82rem; color:var(--muted); margin-bottom:8px;">
+            <span id="liveDateLine">--</span>
+            <label style="display:flex; align-items:center; gap:5px; cursor:pointer;">
+              <input type="checkbox" id="chkAutoLive" onchange="toggleAutoLive()" />
+              Tự động cập nhật (5s)
+            </label>
+          </div>
+          <div class="table-wrap" style="max-height:none;">
+            <table>
+              <tbody id="tbodyLive"></tbody>
+            </table>
+          </div>
         </div>
         <div class="card quick-stats-grid">
           <div>
@@ -853,10 +869,14 @@
         `${meta.oldest_date || '--'} → ${meta.newest_date || '--'} (${meta.count || 0} kỳ) • Cập nhật: ${meta.last_updated || '--'}`;
 
       if (allRecords.length > 0) {
-        const first = allRecords[0];
-        document.getElementById('latestDate').textContent = `${first.thu}, ${first.ngay}`;
-        document.getElementById('latestDB').textContent = first.DB;
-        document.getElementById('latestG1').textContent = `G1: ${first.G1}`;
+        renderLiveBoard({
+          ngay: allRecords[0].ngay,
+          thu: allRecords[0].thu,
+          prizes: allRecords[0].prizes,
+          total_got: 27,
+          is_today: false,
+          is_complete: true,
+        });
       }
 
       document.getElementById('topDe').innerHTML = (currentStats.top_de || []).slice(0, 6)
@@ -1606,7 +1626,83 @@
       }
     }
 
-    loadResults();
+    let liveTimer = null;
+
+    function renderLiveBoard(live) {
+      const prizes = live.prizes || {};
+      const expected = { 'ĐB': 1, 'G1': 1, 'G2': 2, 'G3': 6, 'G4': 4, 'G5': 6, 'G6': 3, 'G7': 4 };
+      const rows = Object.keys(expected).map(p => {
+        const arr = prizes[p] || [];
+        const slots = [];
+        for (let i = 0; i < expected[p]; i++) {
+          slots.push(arr[i] ? arr[i] : '<span style="color:var(--muted);">...</span>');
+        }
+        const cls = p === 'ĐB' ? 'col-db' : (p === 'G1' ? 'col-g1' : '');
+        const style = p === 'ĐB' ? 'font-size:1.2rem; letter-spacing:2px;' : '';
+        return `<tr>
+          <td style="width:42px; font-weight:700; color:var(--muted);">${p}</td>
+          <td class="${cls}" style="text-align:center; ${style}">${slots.join(' &nbsp;-&nbsp; ')}</td>
+        </tr>`;
+      }).join('');
+      document.getElementById('tbodyLive').innerHTML = rows;
+      document.getElementById('liveDateLine').textContent =
+        `${live.thu || ''}, ${live.ngay || '--'}${live.checked_at ? ` • Cập nhật ${live.checked_at}` : ''}`;
+
+      const badge = document.getElementById('liveStatusBadge');
+      if (live.is_today && !live.is_complete) {
+        badge.className = 'badge-miss';
+        badge.textContent = `🔴 Đang quay (${live.total_got || 0}/27)`;
+      } else if (live.is_today && live.is_complete) {
+        badge.className = 'badge-hit';
+        badge.textContent = '✅ Đủ 27 giải hôm nay';
+      } else {
+        badge.className = 'badge-lon';
+        badge.textContent = '🕒 Chờ quay 18:15';
+      }
+    }
+
+    async function fetchLive(manual = false) {
+      if (isStaticMode) {
+        if (manual) showToast('Đang xem bản tĩnh; dùng server cục bộ để quay trực tiếp.');
+        return;
+      }
+      try {
+        const res = await fetch('/api/live');
+        const live = await res.json();
+        if (live.error) throw new Error(live.error);
+        renderLiveBoard(live);
+        if (live.auto_synced) {
+          await loadResults();
+          showToast('🎉 Đã có đủ kết quả hôm nay & tự động cập nhật toàn bộ bảng!');
+        } else if (manual) {
+          showToast(`⚡ Đã làm mới bảng trực tiếp (${live.total_got}/27 giải)`);
+        }
+      } catch (err) {
+        if (manual) showToast('Lỗi quay trực tiếp: ' + err.message, true);
+      }
+    }
+
+    function toggleAutoLive() {
+      const on = document.getElementById('chkAutoLive').checked;
+      if (liveTimer) {
+        clearInterval(liveTimer);
+        liveTimer = null;
+      }
+      if (on) {
+        fetchLive(true);
+        liveTimer = setInterval(() => fetchLive(false), 5000);
+      }
+    }
+
+    loadResults().then(() => {
+      fetchLive(false);
+      const now = new Date();
+      const mins = now.getHours() * 60 + now.getMinutes();
+      if (mins >= 18 * 60 + 10 && mins <= 18 * 60 + 40) {
+        document.getElementById('chkAutoLive').checked = true;
+        toggleAutoLive();
+      }
+    });
   </script>
 </body>
 </html>
