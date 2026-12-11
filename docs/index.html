@@ -313,6 +313,54 @@
       letter-spacing: 3px;
       line-height: 1.65;
     }
+    .mobile-only { display: none; }
+    .desktop-only { display: block; }
+    .ticket-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .ticket-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+    }
+    .ticket-row {
+      display: grid;
+      grid-template-columns: 34px 1fr;
+      gap: 6px;
+      padding: 3px 0;
+      font-size: 0.84rem;
+      border-bottom: 1px dashed rgba(45, 58, 79, 0.45);
+    }
+    .ticket-row:last-child { border-bottom: none; }
+    .ticket-lbl { color: var(--muted); font-weight: 700; }
+
+    @media (max-width: 768px) {
+      .container { padding: 10px; }
+      header { padding: 10px 12px; gap: 8px; }
+      .title-block h1 { font-size: 1.05rem; }
+      .actions { width: 100%; }
+      .actions button, .actions .btn { flex: 1; justify-content: center; padding: 8px 10px; font-size: 0.82rem; }
+      .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding-bottom: 8px; }
+      .tab-btn { padding: 8px 4px; font-size: 0.78rem; text-align: center; }
+      .sub-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+      .sub-btn { padding: 7px 4px; font-size: 0.75rem; text-align: center; }
+      .toolbar { padding: 8px 10px; gap: 8px; }
+      .toolbar input, .toolbar select { width: 100% !important; min-width: 0 !important; font-size: 0.84rem; }
+      .search-info { margin-left: 0; width: 100%; font-size: 0.78rem; }
+      .desktop-only { display: none; }
+      .mobile-only { display: block; }
+      .card { padding: 10px 12px; }
+      thead th, tbody td { padding: 7px 6px; font-size: 0.78rem; }
+      .table-wrap { max-height: 55vh; }
+      .pascal-box { font-size: 0.9rem; letter-spacing: 2px; padding: 10px; }
+    }
     .pascal-final { color: var(--gold); font-weight: 800; font-size: 1.35rem; }
 
     .toast {
@@ -394,7 +442,7 @@
         <div class="search-info" id="countInfo">0 ngày</div>
       </div>
 
-      <div class="table-wrap">
+      <div class="table-wrap desktop-only">
         <table>
           <thead>
             <tr>
@@ -404,6 +452,7 @@
           <tbody id="tbodyResults"></tbody>
         </table>
       </div>
+      <div id="mobileResults" class="mobile-only"></div>
     </div>
 
     <!-- TAB 2: STATS 00-99 -->
@@ -437,10 +486,10 @@
           <thead>
             <tr>
               <th>Số</th>
-              <th>Lô tô (200 ngày)</th>
-              <th>Về Đề (ĐB)</th>
-              <th>Đang gan</th>
-              <th>Gan cực đại</th>
+              <th>Lô</th>
+              <th>Đề</th>
+              <th>Gan</th>
+              <th>Max</th>
             </tr>
           </thead>
           <tbody id="tbodyStats"></tbody>
@@ -629,6 +678,22 @@
           <td>${formatPrizeCell(r.G7, qNum, true)}</td>
         </tr>
       `).join('');
+
+      document.getElementById('mobileResults').innerHTML = filtered.slice(0, 60).map(r => `
+        <div class="ticket-card">
+          <div class="ticket-head">
+            <span style="font-weight:700;">${r.thu}, ${r.ngay.slice(0, 5)}</span>
+            <span class="col-db">ĐB: ${formatPrizeCell(r.DB, qNum)}</span>
+          </div>
+          <div class="ticket-row"><span class="ticket-lbl">G1</span><span class="col-g1">${formatPrizeCell(r.G1, qNum)}</span></div>
+          <div class="ticket-row"><span class="ticket-lbl">G2</span><span>${formatPrizeCell(r.G2, qNum)}</span></div>
+          <div class="ticket-row"><span class="ticket-lbl">G3</span><span>${formatPrizeCell(r.G3, qNum)}</span></div>
+          <div class="ticket-row"><span class="ticket-lbl">G4</span><span>${formatPrizeCell(r.G4, qNum)}</span></div>
+          <div class="ticket-row"><span class="ticket-lbl">G5</span><span>${formatPrizeCell(r.G5, qNum)}</span></div>
+          <div class="ticket-row"><span class="ticket-lbl">G6</span><span>${formatPrizeCell(r.G6, qNum)}</span></div>
+          <div class="ticket-row"><span class="ticket-lbl">G7</span><span>${formatPrizeCell(r.G7, qNum)}</span></div>
+        </div>
+      `).join('');
     }
 
     function renderStatsTable() {
@@ -664,7 +729,7 @@
         return true;
       });
       document.getElementById('tbodyBridgeSym').innerHTML = filteredSym.map((b, idx) => `
-        <tr class="clickable-row" onclick="showSymTrace(${idx}, this)">
+        <tr class="clickable-row" onclick="showSymTrace(${idx}, this, true)">
           <td><strong>${b.ten_cau}</strong><div style="color:var(--muted); font-size:0.76rem;">Từ số: ${b.tu_so}</div></td>
           <td>${b.thong > 0 ? `<span class="badge-hit">${b.thong} ngày</span>` : `<span class="badge-miss">0 ngày</span>`}</td>
           <td>${(b.bt_1 > 0 || b.bt_2 > 0) ? `<span class="badge-lon">${b.bt_info}</span>` : `<span class="badge-miss">0n</span>`}</td>
@@ -672,7 +737,7 @@
           <td>${b.ty_le}%</td>
         </tr>
       `).join('');
-      if (filteredSym.length > 0) showSymTrace(0, document.querySelector('#tbodyBridgeSym tr'));
+      if (filteredSym.length > 0) showSymTrace(0, document.querySelector('#tbodyBridgeSym tr'), false);
     }
 
     function renderSTList() {
@@ -684,14 +749,14 @@
         sortedST.sort((a, b) => (b.thong - a.thong) || (b.bt_max - a.bt_max));
       }
       document.getElementById('tbodyBridgeST').innerHTML = sortedST.map((b, idx) => `
-        <tr class="clickable-row" onclick="showSTTrace(${idx}, this)">
+        <tr class="clickable-row" onclick="showSTTrace(${idx}, this, true)">
           <td><span class="badge-hit">${b.thong} ngày</span></td>
           <td><span class="badge-lon">${b.bt_info || '--'}</span></td>
           <td>${b.vi_tri_1} + ${b.vi_tri_2}</td>
           <td><strong style="color:var(--sky);">${b.du_bao}</strong></td>
         </tr>
       `).join('');
-      if (sortedST.length > 0) showSTTrace(0, document.querySelector('#tbodyBridgeST tr'));
+      if (sortedST.length > 0) showSTTrace(0, document.querySelector('#tbodyBridgeST tr'), false);
     }
 
     function renderBridges() {
@@ -724,7 +789,7 @@
       if (rowEl) rowEl.classList.add('selected-row');
     }
 
-    function showSymTrace(idx, rowEl) {
+    function showSymTrace(idx, rowEl, shouldScroll = false) {
       markSelected('tbodyBridgeSym', rowEl);
       const b = filteredSym[idx];
       if (!b) return;
@@ -737,7 +802,8 @@
           <td>${t.ve_so === 'Gãy' ? '<span class="badge-miss">Gãy</span>' : `<span class="badge-hit">${t.ve_so}</span>`}</td>
         </tr>
       `).join('');
-      document.getElementById('traceSym').innerHTML = `
+      const el = document.getElementById('traceSym');
+      el.innerHTML = `
         <div class="card-title" style="color:var(--gold); margin-bottom:8px;">
           ${b.ten_cau} • Song thủ: ${b.thong}n • Bạch thủ: ${b.bt_info} • Kỳ tới: ${b.du_bao}
         </div>
@@ -748,9 +814,10 @@
           </table>
         </div>
       `;
+      if (shouldScroll && window.innerWidth <= 1000) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
-    function showSTTrace(idx, rowEl) {
+    function showSTTrace(idx, rowEl, shouldScroll = false) {
       markSelected('tbodyBridgeST', rowEl);
       const b = sortedST[idx];
       if (!b) return;
@@ -764,7 +831,8 @@
           <td>${t.ve_bt === 'Gãy' ? '<span class="badge-miss">Gãy</span>' : `<span class="badge-lon">${t.ve_bt}</span>`}</td>
         </tr>
       `).join('');
-      document.getElementById('traceST').innerHTML = `
+      const el = document.getElementById('traceST');
+      el.innerHTML = `
         <div class="card-title" style="color:var(--gold); margin-bottom:8px;">
           ${b.vi_tri_1} + ${b.vi_tri_2} • Thông ST: ${b.thong}n • Bạch thủ: ${b.bt_info} • Kỳ tới: ${b.du_bao}
         </div>
@@ -775,6 +843,7 @@
           </table>
         </div>
       `;
+      if (shouldScroll && window.innerWidth <= 1000) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
     function resetFilters() {
