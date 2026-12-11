@@ -825,6 +825,46 @@
           <div id="insightBacNho" class="chip-list"></div>
         </div>
       </div>
+
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-title" id="insightDeTitle">Nhận Định &amp; Tỉ Lệ Về Đề (Chạm • Đầu • Đuôi • Tổng • Bộ số)</div>
+        <div style="margin-bottom:12px;">
+          <span style="font-size:0.84rem; color:var(--muted);">Gợi ý Dàn Đề 10 số hội tụ cao nhất: </span>
+          <span id="insightDanDe10" class="chip-list" style="display:inline-flex; vertical-align:middle;"></span>
+        </div>
+        <div class="quick-stats-grid" style="margin-bottom:14px;">
+          <div class="table-wrap" style="max-height:36vh;">
+            <table>
+              <thead><tr><th>Chạm ĐB</th><th>Tỉ lệ</th><th>Cơ sở</th></tr></thead>
+              <tbody id="tbodyInDeCham"></tbody>
+            </table>
+          </div>
+          <div class="table-wrap" style="max-height:36vh;">
+            <table>
+              <thead><tr><th>Đầu ĐB</th><th>Tỉ lệ</th><th>Cơ sở</th></tr></thead>
+              <tbody id="tbodyInDeDau"></tbody>
+            </table>
+          </div>
+          <div class="table-wrap" style="max-height:36vh;">
+            <table>
+              <thead><tr><th>Đuôi ĐB</th><th>Tỉ lệ</th><th>Cơ sở</th></tr></thead>
+              <tbody id="tbodyInDeDuoi"></tbody>
+            </table>
+          </div>
+          <div class="table-wrap" style="max-height:36vh;">
+            <table>
+              <thead><tr><th>Tổng ĐB</th><th>Tỉ lệ</th><th>Cơ sở</th></tr></thead>
+              <tbody id="tbodyInDeTong"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="table-wrap" style="max-height:36vh;">
+          <table>
+            <thead><tr><th>Bộ số Đề</th><th>Tỉ lệ</th><th>Dàn số trong Bộ</th><th>Cơ sở</th></tr></thead>
+            <tbody id="tbodyInDeBo"></tbody>
+          </table>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1358,6 +1398,29 @@
       document.getElementById('insightBacNho').innerHTML = (ins.bac_nho_top || []).map(x =>
         `<span class="chip"><strong>${x.so}</strong> (${x.so_lan}/${ins.bac_nho_n} lần • ${x.ty_le}%)</span>`
       ).join('') || '<span style="color:var(--muted);">Chưa đủ dữ liệu</span>';
+
+      const da = ins.de_analysis || {};
+      if (da.target_label) {
+        document.getElementById('insightDeTitle').textContent =
+          `Nhận Định & Tỉ Lệ Về Đề cho ${da.target_label} (Chạm • Đầu • Đuôi • Tổng • Bộ số)`;
+      }
+      document.getElementById('insightDanDe10').innerHTML = (da.dan_de_10 || [])
+        .map(s => `<span class="chip"><strong style="color:var(--danger);">${s}</strong></span>`).join('');
+      document.getElementById('tbodyInDeCham').innerHTML = (da.cham || []).map(x => `
+        <tr><td><strong style="color:var(--gold);">Chạm ${x.cham}</strong></td><td><span class="badge-hit">${x.ti_le}%</span></td><td style="font-size:0.76rem;">${x.ly_do}</td></tr>
+      `).join('');
+      document.getElementById('tbodyInDeDau').innerHTML = (da.dau || []).map(x => `
+        <tr><td><strong style="color:var(--sky);">Đầu ${x.so}</strong></td><td><span class="badge-hit">${x.ti_le}%</span></td><td style="font-size:0.76rem;">${x.ly_do}</td></tr>
+      `).join('');
+      document.getElementById('tbodyInDeDuoi').innerHTML = (da.duoi || []).map(x => `
+        <tr><td><strong style="color:var(--sky);">Đuôi ${x.so}</strong></td><td><span class="badge-hit">${x.ti_le}%</span></td><td style="font-size:0.76rem;">${x.ly_do}</td></tr>
+      `).join('');
+      document.getElementById('tbodyInDeTong').innerHTML = (da.tong || []).map(x => `
+        <tr><td><strong style="color:var(--gold);">Tổng ${x.tong}</strong></td><td><span class="badge-lon">${x.ti_le}%</span></td><td style="font-size:0.76rem;">${x.ly_do}</td></tr>
+      `).join('');
+      document.getElementById('tbodyInDeBo').innerHTML = (da.bo || []).map(x => `
+        <tr><td><strong style="color:var(--gold);">${x.bo}</strong></td><td><span class="badge-hit">${x.ti_le}%</span></td><td style="font-size:0.78rem;">${x.dan_so}</td><td style="font-size:0.76rem;">${x.ly_do}</td></tr>
+      `).join('');
     }
 
     function renderSoiCauDe() {

@@ -1395,6 +1395,147 @@ def compute_stats_and_bridges(records):
     soi_cau_de_data = compute_soi_cau_de(records)
     de_10nam_data = compute_de_10nam(records)
 
+    # Phân tích & Nhận định Đề (Chạm, Đầu, Đuôi, Tổng, Bộ số)
+    de_chron_200 = [r["prizes"]["ĐB"][0][-2:] for r in chrono]
+    cham_scores = {str(d): 0.0 for d in range(10)}
+    cham_reasons = {str(d): [] for d in range(10)}
+    for x in (de_10nam_data.get("cham_combined") or []):
+        ch = x["cham"]
+        cham_scores[ch] += x["pct_tong_hop"] * 1.4
+        cham_reasons[ch].append(f"10n: {x['pct_tong_hop']}%")
+    for b in (soi_cau_de_data.get("bridges_cham") or []):
+        ch = b["du_bao"]
+        cham_scores[ch] += 6.0 * b["thong"] + b["ty_le"] * 0.4
+        cham_reasons[ch].append(f"Cầu {b['vi_tri']} ({b['thong']}n)")
+    for b in ((soi_cau_de_data.get("bac_nho_de") or {}).get("cham_top") or []):
+        ch = b["cham"]
+        cham_scores[ch] += b["ty_le"] * 0.35
+        cham_reasons[ch].append(f"BN ĐB {latest_de2}: {b['ty_le']}%")
+    max_ch_sc = max(cham_scores.values()) or 1.0
+    de_cham_picks = []
+    for ch, sc in sorted(cham_scores.items(), key=lambda x: x[1], reverse=True)[:5]:
+        de_cham_picks.append({
+            "cham": ch,
+            "ti_le": round(min(92.0, 48.0 + (sc / max_ch_sc) * 42.0), 1),
+            "ly_do": " • ".join(dict.fromkeys(cham_reasons[ch])) or "Ổn định",
+        })
+
+    # Đầu ĐB & Đuôi ĐB (kết hợp tần suất 200n + gan + 10 năm)
+    def score_digit_pos(is_head=True):
+        scores = {}
+        reasons = {}
+        for d in range(10):
+            ds = str(d)
+            cnt_200 = (dau_counter if is_head else duoi_counter).get(ds, 0)
+            gan = len(de_chron_200)
+            for idx in range(len(de_chron_200)):
+                val = de_chron_200[len(de_chron_200) - 1 - idx]
+                if (val[0] if is_head else val[1]) == ds:
+                    gan = idx
+                    break
+            ch_sc = cham_scores[ds]
+            sc = ch_sc * 0.6 + cnt_200 * 0.9 + (min(gan, 25) * 0.6)
+            scores[ds] = sc
+            reasons[ds] = f"200n: {cnt_200} lần • Gan {gan}n • Chạm 10n: {round(ch_sc, 1)}"
+        mx = max(scores.values()) or 1.0
+        return [
+            {
+                "so": ds,
+                "ti_le": round(min(90.0, 42.0 + (sc / mx) * 44.0), 1),
+                "ly_do": reasons[ds],
+            }
+            for ds, sc in sorted(scores.items(), key=lambda x: x[1], reverse=True)[:5]
+        ]
+
+    de_dau_picks = score_digit_pos(True)
+    de_duoi_picks = score_digit_pos(False)
+
+    # Tổng ĐB (0-9)
+    tong_scores = {str(d): 0.0 for d in range(10)}
+    tong_reasons = {str(d): [] for d in range(10)}
+    for x in (soi_cau_de_data.get("tong_freq") or []):
+        t = x["tong"]
+        tong_scores[t] += x["so_lan"] * 0.5
+        tong_reasons[t].append(f"600n: {x['so_lan']} lần")
+    for x in ((de_10nam_data.get("bang_tuan") or {}).get("tong_top") or []):
+        t = x["tong"]
+        tong_scores[t] += x["ty_le"] * 1.5
+        tong_reasons[t].append(f"Tuần 10n: {x['ty_le']}%")
+    for x in ((soi_cau_de_data.get("bac_nho_de") or {}).get("tong_top") or []):
+        t = x["tong"]
+        tong_scores[t] += x["ty_le"] * 0.5
+        tong_reasons[t].append(f"BN ĐB {latest_de2}: {x['ty_le']}%")
+    max_t_sc = max(tong_scores.values()) or 1.0
+    de_tong_picks = [
+        {
+            "tong": t,
+            "ti_le": round(min(89.0, 44.0 + (sc / max_t_sc) * 42.0), 1),
+            "ly_do": " • ".join(dict.fromkeys(tong_reasons[t])) or "Cân bằng",
+        }
+        for t, sc in sorted(tong_scores.items(), key=lambda x: x[1], reverse=True)[:5]
+    ]
+
+    # Bộ số Đề (kết hợp 10 năm Tuần/Tháng/Năm + Cầu Bộ 600n + gan Bộ)
+    bo_scores = {}
+    bo_reasons = {}
+    bo_dans = {x["bo"]: x["dan_so"] for x in (soi_cau_de_data.get("bo_stats") or [])}
+    for x in (de_10nam_data.get("bo_combined") or []):
+        bo_key = f"Bộ {x['bo']}"
+        bo_scores[bo_key] = x["pct_tong_hop"] * 2.2
+        bo_reasons[bo_key] = [f"10n: {x['pct_tong_hop']}%"]
+    for b in (soi_cau_de_data.get("bridges_bo") or []):
+        bo_key = b["du_bao"]
+        bo_scores[bo_key] = bo_scores.get(bo_key, 0.0) + 12.0 * b["thong"] + b["ty_le"] * 1.2
+        bo_reasons.setdefault(bo_key, []).append(f"Cầu {b['vi_tri_1']}+{b['vi_tri_2']} ({b['thong']}n)")
+    max_bo_sc = max(bo_scores.values()) if bo_scores else 1.0
+    de_bo_picks = []
+    for bo_key, sc in sorted(bo_scores.items(), key=lambda x: x[1], reverse=True)[:5]:
+        bo_code = bo_key.replace("Bộ ", "")
+        de_bo_picks.append({
+            "bo": bo_key,
+            "ti_le": round(min(92.0, 48.0 + (sc / max_bo_sc) * 42.0), 1),
+            "dan_so": bo_dans.get(bo_code, ""),
+            "ly_do": " • ".join(dict.fromkeys(bo_reasons[bo_key])),
+        })
+
+    # Gợi ý Dàn Đề 10 số giao thoa giữa Chạm, Đầu, Đuôi, Tổng, Bộ
+    top_ch_set = {x["cham"] for x in de_cham_picks[:3]}
+    top_dau_set = {x["so"] for x in de_dau_picks[:3]}
+    top_duoi_set = {x["so"] for x in de_duoi_picks[:3]}
+    top_tong_set = {x["tong"] for x in de_tong_picks[:3]}
+    top_bo_nums = set()
+    for x in de_bo_picks[:3]:
+        for num in x["dan_so"].split(","):
+            if num.strip():
+                top_bo_nums.add(num.strip())
+
+    dan_de_scores = []
+    for i in range(100):
+        s = f"{i:02d}"
+        sc = 0
+        if s[0] in top_ch_set or s[1] in top_ch_set:
+            sc += 2
+        if s[0] in top_dau_set:
+            sc += 2
+        if s[1] in top_duoi_set:
+            sc += 2
+        if str((int(s[0]) + int(s[1])) % 10) in top_tong_set:
+            sc += 2
+        if s in top_bo_nums:
+            sc += 3
+        dan_de_scores.append((s, sc))
+    dan_de_scores.sort(key=lambda x: x[1], reverse=True)
+
+    insights_data["de_analysis"] = {
+        "target_label": de_10nam_data.get("target_label", ""),
+        "cham": de_cham_picks,
+        "dau": de_dau_picks,
+        "duoi": de_duoi_picks,
+        "tong": de_tong_picks,
+        "bo": de_bo_picks,
+        "dan_de_10": [x[0] for x in dan_de_scores[:10]],
+    }
+
     return {
         "top_de": [{"so": k, "so_lan": v} for k, v in db_2_counter.most_common(10)],
         "top_loto": [{"so": k, "so_lan": v} for k, v in loto_counter.most_common(10)],
