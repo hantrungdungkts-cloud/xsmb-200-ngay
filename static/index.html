@@ -519,7 +519,7 @@
           <div class="table-wrap" style="max-height:62vh;">
             <table>
               <thead>
-                <tr><th>Cầu đối xứng</th><th>Thông ST</th><th>Chạy Bạch thủ</th><th>Kỳ tới</th><th>Tỷ lệ 199n</th></tr>
+                <tr><th>Cầu / Vị trí</th><th>Thông ST</th><th>Bạch thủ</th><th>Kỳ tới</th></tr>
               </thead>
               <tbody id="tbodyBridgeSym"></tbody>
             </table>
@@ -541,7 +541,7 @@
           <div class="table-wrap" style="max-height:62vh;">
             <table>
               <thead>
-                <tr><th>Thông ST</th><th>Chạy Bạch thủ</th><th>Vị trí ghép</th><th>Cặp kỳ tới</th></tr>
+                <tr><th>Cầu / Vị trí</th><th>Thông ST</th><th>Bạch thủ</th><th>Kỳ tới</th></tr>
               </thead>
               <tbody id="tbodyBridgeST"></tbody>
             </table>
@@ -730,11 +730,10 @@
       });
       document.getElementById('tbodyBridgeSym').innerHTML = filteredSym.map((b, idx) => `
         <tr class="clickable-row" onclick="showSymTrace(${idx}, this, true)">
-          <td><strong>${b.ten_cau}</strong><div style="color:var(--muted); font-size:0.76rem;">Từ số: ${b.tu_so}</div></td>
+          <td><strong>${b.ten_cau}</strong><div style="color:var(--muted); font-size:0.76rem;">Từ ${b.tu_so} • ${b.ty_le}%</div></td>
           <td>${b.thong > 0 ? `<span class="badge-hit">${b.thong} ngày</span>` : `<span class="badge-miss">0 ngày</span>`}</td>
           <td>${(b.bt_1 > 0 || b.bt_2 > 0) ? `<span class="badge-lon">${b.bt_info}</span>` : `<span class="badge-miss">0n</span>`}</td>
           <td><strong style="color:var(--gold);">${b.du_bao}</strong></td>
-          <td>${b.ty_le}%</td>
         </tr>
       `).join('');
       if (filteredSym.length > 0) showSymTrace(0, document.querySelector('#tbodyBridgeSym tr'), false);
@@ -750,10 +749,10 @@
       }
       document.getElementById('tbodyBridgeST').innerHTML = sortedST.map((b, idx) => `
         <tr class="clickable-row" onclick="showSTTrace(${idx}, this, true)">
-          <td><span class="badge-hit">${b.thong} ngày</span></td>
+          <td><strong>${b.vi_tri_1} + ${b.vi_tri_2}</strong></td>
+          <td>${b.thong > 0 ? `<span class="badge-hit">${b.thong} ngày</span>` : `<span class="badge-miss">0 ngày</span>`}</td>
           <td><span class="badge-lon">${b.bt_info || '--'}</span></td>
-          <td>${b.vi_tri_1} + ${b.vi_tri_2}</td>
-          <td><strong style="color:var(--sky);">${b.du_bao}</strong></td>
+          <td><strong style="color:var(--gold);">${b.du_bao}</strong></td>
         </tr>
       `).join('');
       if (sortedST.length > 0) showSTTrace(0, document.querySelector('#tbodyBridgeST tr'), false);
@@ -795,21 +794,22 @@
       if (!b) return;
       const rows = (b.trace || []).map(t => `
         <tr>
-          <td>${t.ngay_soi}</td>
-          <td><code>${t.tu_so}</code></td>
+          <td>${t.ngay_soi}<div style="color:var(--muted); font-size:0.72rem;">${t.tu_so}</div></td>
           <td><strong>${t.so_ghep}</strong></td>
+          <td><strong style="color:var(--gold);">${t.bach_thu || '--'}</strong></td>
           <td>${t.ngay_ve}</td>
           <td>${t.ve_so === 'Gãy' ? '<span class="badge-miss">Gãy</span>' : `<span class="badge-hit">${t.ve_so}</span>`}</td>
+          <td>${t.ve_bt === 'Gãy' ? '<span class="badge-miss">Gãy</span>' : `<span class="badge-lon">${t.ve_bt}</span>`}</td>
         </tr>
       `).join('');
       const el = document.getElementById('traceSym');
       el.innerHTML = `
         <div class="card-title" style="color:var(--gold); margin-bottom:8px;">
-          ${b.ten_cau} • Song thủ: ${b.thong}n • Bạch thủ: ${b.bt_info} • Kỳ tới: ${b.du_bao}
+          ${b.ten_cau} • Thông ST: ${b.thong}n • Bạch thủ: ${b.bt_info} • Kỳ tới: ${b.du_bao}
         </div>
         <div class="table-wrap" style="max-height:52vh;">
           <table>
-            <thead><tr><th>Soi</th><th>Từ số</th><th>Ghép</th><th>Về</th><th>Kết quả (nháy)</th></tr></thead>
+            <thead><tr><th>Soi</th><th>Song thủ</th><th>Bạch thủ</th><th>Về</th><th>KQ ST</th><th>KQ BT</th></tr></thead>
             <tbody>${rows}</tbody>
           </table>
         </div>
@@ -838,7 +838,7 @@
         </div>
         <div class="table-wrap" style="max-height:52vh;">
           <table>
-            <thead><tr><th>Soi</th><th>Song thủ</th><th>Bạch thủ</th><th>Về</th><th>KQ Song thủ</th><th>KQ Bạch thủ</th></tr></thead>
+            <thead><tr><th>Soi</th><th>Song thủ</th><th>Bạch thủ</th><th>Về</th><th>KQ ST</th><th>KQ BT</th></tr></thead>
             <tbody>${rows}</tbody>
           </table>
         </div>

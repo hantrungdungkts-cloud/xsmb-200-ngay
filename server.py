@@ -448,17 +448,21 @@ def compute_stats_and_bridges(records):
                     if pair[0] in day_sets[k + 1] or pair[1] in day_sets[k + 1]:
                         hits += 1
             # Trace full recent 30 days (newest -> oldest)
-            trace_start = max(0, min(n_days - 1 - s_sym, n_days - 31))
+            bt_dir = 0 if bt_1 >= bt_2 else 1
+            trace_start = max(0, min(n_days - 1 - max(s_sym, bt_1, bt_2), n_days - 31))
             trace = []
             for k in range(n_days - 2, trace_start - 1, -1):
                 if name in sym_maps[k]:
                     pair, raw = sym_maps[k][name]
+                    bt_num = pair[bt_dir]
                     trace.append({
                         "ngay_soi": short_date(chrono[k]["ngay"]),
                         "tu_so": raw,
                         "so_ghep": f"{pair[0]}-{pair[1]}",
+                        "bach_thu": bt_num,
                         "ngay_ve": short_date(chrono[k + 1]["ngay"]),
                         "ve_so": format_hits(pair, day_counters[k + 1]),
+                        "ve_bt": format_hits([bt_num], day_counters[k + 1]),
                     })
             bridges_sym.append({
                 "ten_cau": name,
