@@ -361,6 +361,8 @@ def compute_stats_and_bridges(records):
                 if s_st >= 6 or bt_max >= 5:
                     p1 = all_digits[n_days - 1][i] + all_digits[n_days - 1][j]
                     p2 = all_digits[n_days - 1][j] + all_digits[n_days - 1][i]
+                    bt_dir = 1 if bt_1 >= bt_2 else 2
+                    bt_pred = p1 if bt_dir == 1 else p2
                     trace_start = max(0, min(n_days - 1 - max(s_st, bt_max), n_days - 31))
                     trace = []
                     for k in range(n_days - 2, trace_start - 1, -1):
@@ -368,15 +370,19 @@ def compute_stats_and_bridges(records):
                             continue
                         c1 = all_digits[k][i] + all_digits[k][j]
                         c2 = all_digits[k][j] + all_digits[k][i]
+                        bt_num = c1 if bt_dir == 1 else c2
                         trace.append({
                             "ngay_soi": short_date(chrono[k]["ngay"]),
                             "so_ghep": f"{c1}-{c2}",
+                            "bach_thu": bt_num,
                             "ngay_ve": short_date(chrono[k + 1]["ngay"]),
                             "ve_so": format_hits([c1, c2], day_counters[k + 1]),
+                            "ve_bt": format_hits([bt_num], day_counters[k + 1]),
                         })
                     active_st.append({
                         "thong": s_st,
                         "bt_max": bt_max,
+                        "bt_pred": bt_pred,
                         "vi_tri_1": labels[i],
                         "vi_tri_2": labels[j],
                         "du_bao": f"{p1} - {p2}",
@@ -386,7 +392,16 @@ def compute_stats_and_bridges(records):
                         "trace": trace,
                     })
 
-    active_st.sort(key=lambda x: (x["thong"], x["bt_max"]), reverse=True)
+    top_by_st = sorted(active_st, key=lambda x: (x["thong"], x["bt_max"]), reverse=True)[:25]
+    top_by_bt = sorted(active_st, key=lambda x: (x["bt_max"], x["thong"]), reverse=True)[:25]
+    seen_keys = set()
+    merged_st = []
+    for item in top_by_st + top_by_bt:
+        key = (item["vi_tri_1"], item["vi_tri_2"])
+        if key not in seen_keys:
+            seen_keys.add(key)
+            merged_st.append(item)
+    merged_st.sort(key=lambda x: (x["thong"], x["bt_max"]), reverse=True)
 
     # Cầu đối xứng (49 cầu theo quy luật 1 giải & giải 7)
     sym_by_day = [extract_symmetric_groups(r) for r in chrono]
@@ -468,7 +483,7 @@ def compute_stats_and_bridges(records):
         "duoi_de": [{"so": str(d), "so_lan": duoi_counter.get(str(d), 0)} for d in range(10)],
         "number_table": number_table,
         "pascal": pascal_data,
-        "bridges_st": active_st[:30],
+        "bridges_st": merged_st,
         "bridges_sym": bridges_sym,
     }
 
