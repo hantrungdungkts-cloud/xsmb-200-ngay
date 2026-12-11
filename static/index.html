@@ -528,7 +528,8 @@
     <div id="tabBridges" class="tab-pane">
       <div class="sub-tabs">
         <button class="sub-btn active" onclick="switchSubTab('subSym', this)">🔄 Cầu Đối Xứng (49 cầu)</button>
-        <button class="sub-btn" onclick="switchSubTab('subST', this)">🎯 Cầu Song Thủ &amp; Bạch Thủ</button>
+        <button class="sub-btn" onclick="switchSubTab('subST', this)">🎯 Cầu Song Thủ</button>
+        <button class="sub-btn" onclick="switchSubTab('subBT', this)">⚡ Cầu Bạch Thủ</button>
         <button class="sub-btn" onclick="switchSubTab('subPascal', this)">📐 Cầu Pascal (ĐB + G1)</button>
         <button class="sub-btn" onclick="switchSubTab('subBacNho', this)">🧠 Bạc Nhớ</button>
         <button class="sub-btn" onclick="switchSubTab('subDe', this)">👑 Soi Cầu Đề (600n)</button>
@@ -537,7 +538,6 @@
 
       <!-- SUB 1: SYMMETRIC -->
       <div id="subSym" class="sub-pane active">
-        <div class="card-title" style="margin: 12px 0 8px 0;">📊 Thống kê Lô tô &amp; Đề (00–99)</div>
       <div class="toolbar">
           <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:0.86rem;">
             <input type="checkbox" id="chkSymActive" onchange="renderSymList()" />
@@ -559,26 +559,39 @@
         </div>
       </div>
 
-      <!-- SUB 2: SONG THU & BACH THU -->
+      <!-- SUB 2: SONG THU -->
       <div id="subST" class="sub-pane">
-        <div class="card-title" style="margin: 12px 0 8px 0;">📊 Thống kê Lô tô &amp; Đề (00–99)</div>
-      <div class="toolbar">
-          <select id="sortST" onchange="renderSTList()">
-            <option value="st">Sắp xếp: Thông Song thủ dài nhất</option>
-            <option value="bt">Sắp xếp: Chạy Bạch thủ dài nhất</option>
-          </select>
-          <div class="search-info">Gồm cả cầu Song thủ (AB–BA) và Bạch thủ chạy dài nhất</div>
+        <div class="toolbar">
+          <div class="search-info" style="margin-left:0;">Cầu Song thủ (AB–BA) thông dài nhất • Bấm vào 1 cầu để xem lịch sử</div>
         </div>
         <div class="split-layout">
           <div class="table-wrap" style="max-height:62vh;">
             <table>
               <thead>
-                <tr><th>Cầu / Vị trí</th><th>Thông ST</th><th>Bạch thủ</th><th>Kỳ tới</th><th>% Tiếp</th></tr>
+                <tr><th>Cầu / Vị trí</th><th>Thông ST</th><th>Kỳ tới</th><th>% Tiếp</th></tr>
               </thead>
               <tbody id="tbodyBridgeST"></tbody>
             </table>
           </div>
           <div class="card" id="traceST">Chọn 1 cầu để xem lịch sử.</div>
+        </div>
+      </div>
+
+      <!-- SUB 3: BACH THU -->
+      <div id="subBT" class="sub-pane">
+        <div class="toolbar">
+          <div class="search-info" style="margin-left:0;">Cầu Bạch thủ (1 số) chạy dài nhất • Bấm vào 1 cầu để xem lịch sử</div>
+        </div>
+        <div class="split-layout">
+          <div class="table-wrap" style="max-height:62vh;">
+            <table>
+              <thead>
+                <tr><th>Cầu / Vị trí</th><th>Thông BT</th><th>Kỳ tới BT</th><th>% Tiếp</th></tr>
+              </thead>
+              <tbody id="tbodyBridgeBT"></tbody>
+            </table>
+          </div>
+          <div class="card" id="traceBT">Chọn 1 cầu để xem lịch sử.</div>
         </div>
       </div>
 
@@ -985,6 +998,7 @@
     let isStaticMode = false;
     let filteredSym = [];
     let sortedST = [];
+    let sortedBT = [];
 
     function switchTab(id, btn) {
       document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
@@ -1170,23 +1184,29 @@
     }
 
     function renderSTList() {
-      const mode = document.getElementById('sortST').value;
-      sortedST = [...(currentStats.bridges_st || [])];
-      if (mode === 'bt') {
-        sortedST.sort((a, b) => (b.bt_max - a.bt_max) || (b.thong - a.thong));
-      } else {
-        sortedST.sort((a, b) => (b.thong - a.thong) || (b.bt_max - a.bt_max));
-      }
+      sortedST = [...(currentStats.bridges_st || [])].filter(b => b.thong > 0);
+      sortedST.sort((a, b) => (b.thong - a.thong) || (b.next_st_pct - a.next_st_pct));
       document.getElementById('tbodyBridgeST').innerHTML = sortedST.map((b, idx) => `
         <tr class="clickable-row" onclick="showSTTrace(${idx}, this, true)">
           <td><strong>${b.vi_tri_1} + ${b.vi_tri_2}</strong></td>
-          <td>${b.thong > 0 ? `<span class="badge-hit">${b.thong}n</span>` : `<span class="badge-miss">Gãy (0n)</span>`}</td>
-          <td><span class="badge-lon">${b.bt_info || '--'}</span></td>
+          <td><span class="badge-hit">${b.thong}n</span></td>
           <td><strong style="color:var(--gold);">${b.du_bao}</strong></td>
-          <td><span class="badge-hit">ST ${b.next_st_pct || '--'}%</span><div style="color:var(--muted); font-size:0.72rem;">BT ${b.next_bt_pct || '--'}%</div></td>
+          <td><span class="badge-hit">${b.next_st_pct || '--'}%</span></td>
         </tr>
       `).join('');
       if (sortedST.length > 0) showSTTrace(0, document.querySelector('#tbodyBridgeST tr'), false);
+
+      sortedBT = [...(currentStats.bridges_st || [])].filter(b => b.bt_max > 0);
+      sortedBT.sort((a, b) => (b.bt_max - a.bt_max) || (b.next_bt_pct - a.next_bt_pct));
+      document.getElementById('tbodyBridgeBT').innerHTML = sortedBT.map((b, idx) => `
+        <tr class="clickable-row" onclick="showBTTrace(${idx}, this, true)">
+          <td><strong>${b.vi_tri_1} + ${b.vi_tri_2}</strong></td>
+          <td><span class="badge-lon">${b.bt_max}n</span></td>
+          <td><strong style="color:var(--gold);">${b.bt_pred || '--'}</strong></td>
+          <td><span class="badge-lon">${b.next_bt_pct || '--'}%</span></td>
+        </tr>
+      `).join('');
+      if (sortedBT.length > 0) showBTTrace(0, document.querySelector('#tbodyBridgeBT tr'), false);
     }
 
     function renderBridges() {
@@ -1229,12 +1249,13 @@
       if (rowEl) rowEl.classList.add('selected-row');
     }
 
-    function renderBridgeTraceRows(trace, thong, includeTuSo) {
+    function renderBridgeTraceRows(trace, thong, includeTuSo, isBt = false) {
       let sepShown = false;
       return (trace || []).map((t, idx) => {
         const isAfterBreak = idx >= thong;
+        const val = isBt ? t.ve_bt : t.ve_so;
         let sepRow = '';
-        if (!sepShown && t.ve_so === 'Gãy') {
+        if (!sepShown && val === 'Gãy') {
           sepShown = true;
           sepRow = `<tr><td colspan="6" style="background:rgba(248,113,113,0.12); color:var(--danger); font-size:0.76rem; font-weight:700; text-align:center; padding:6px;">⛔ Gãy ngày ${t.ngay_ve} — Hủy chuỗi cũ, chỉ tính ${thong} ngày thông liên tiếp phía trên</td></tr>`;
         }
@@ -1330,19 +1351,22 @@
       `).join('');
     }
 
-    function showSTTrace(idx, rowEl, shouldScroll = false) {
-      markSelected('tbodyBridgeST', rowEl);
-      const b = sortedST[idx];
+    function renderPositionBridgeTrace(b, tbodyId, traceId, rowEl, shouldScroll, mode) {
+      markSelected(tbodyId, rowEl);
       if (!b) return;
-      const rows = renderBridgeTraceRows(b.trace, b.thong, false);
-      const el = document.getElementById('traceST');
+      const streak = mode === 'bt' ? b.bt_max : b.thong;
+      const rows = renderBridgeTraceRows(b.trace, streak, false, mode === 'bt');
+      const el = document.getElementById(traceId);
+      const headerTxt = mode === 'bt'
+        ? `${b.vi_tri_1} + ${b.vi_tri_2} • Thông BT: ${b.bt_max}n • Kỳ tới BT: ${b.bt_pred || '--'}`
+        : `${b.vi_tri_1} + ${b.vi_tri_2} • Thông ST: ${b.thong}n • Kỳ tới ST: ${b.du_bao}`;
+      const probHtml = mode === 'bt'
+        ? `<div><strong>Xác suất Bạch thủ chạy tiếp ngày mai:</strong> <span class="badge-lon">${b.next_bt_pct || '--'}%</span> (${b.next_bt_detail || ''})</div>`
+        : `<div><strong>Xác suất Song thủ chạy tiếp ngày mai:</strong> <span class="badge-hit">${b.next_st_pct || '--'}%</span> (${b.next_st_detail || ''})</div>`;
       el.innerHTML = `
-        <div class="card-title" style="color:var(--gold); margin-bottom:6px;">
-          ${b.vi_tri_1} + ${b.vi_tri_2} • Thông ST: ${b.thong}n • Bạch thủ: ${b.bt_info} • Kỳ tới: ${b.du_bao}
-        </div>
+        <div class="card-title" style="color:var(--gold); margin-bottom:6px;">${headerTxt}</div>
         <div style="background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:8px 10px; margin-bottom:10px; font-size:0.8rem;">
-          <div><strong>Xác suất chạy tiếp ngày mai:</strong> Song thủ <span class="badge-hit">${b.next_st_pct || '--'}%</span> (${b.next_st_detail || ''})</div>
-          <div style="margin-top:4px;">Bạch thủ <span class="badge-lon">${b.next_bt_pct || '--'}%</span> (${b.next_bt_detail || ''})</div>
+          ${probHtml}
         </div>
         <div class="table-wrap" style="max-height:52vh;">
           <table>
@@ -1352,6 +1376,14 @@
         </div>
       `;
       if (shouldScroll && window.innerWidth <= 1000) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function showSTTrace(idx, rowEl, shouldScroll = false) {
+      renderPositionBridgeTrace(sortedST[idx], 'tbodyBridgeST', 'traceST', rowEl, shouldScroll, 'st');
+    }
+
+    function showBTTrace(idx, rowEl, shouldScroll = false) {
+      renderPositionBridgeTrace(sortedBT[idx], 'tbodyBridgeBT', 'traceBT', rowEl, shouldScroll, 'bt');
     }
 
     function renderDe10Nam() {
