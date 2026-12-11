@@ -347,8 +347,8 @@
       .title-block h1 { font-size: 1.05rem; }
       .actions { width: 100%; }
       .actions button, .actions .btn { flex: 1; justify-content: center; padding: 8px 10px; font-size: 0.82rem; }
-      .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding-bottom: 8px; }
-      .tab-btn { padding: 8px 4px; font-size: 0.78rem; text-align: center; }
+      .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding-bottom: 8px; }
+      .tab-btn { padding: 8px 2px; font-size: 0.72rem; text-align: center; }
       .sub-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
       .sub-btn { padding: 7px 4px; font-size: 0.75rem; text-align: center; }
       .toolbar { padding: 8px 10px; gap: 8px; }
@@ -395,9 +395,10 @@
     </header>
 
     <div class="tabs">
-      <button class="tab-btn active" onclick="switchTab('tabResults', this)">📋 Kết Quả 200 Ngày</button>
-      <button class="tab-btn" onclick="switchTab('tabStats', this)">📊 Thống Kê (00–99)</button>
-      <button class="tab-btn" onclick="switchTab('tabBridges', this)">🔗 Soi Cầu &amp; Lịch Sử</button>
+      <button class="tab-btn active" onclick="switchTab('tabResults', this)">📋 Kết Quả</button>
+      <button class="tab-btn" onclick="switchTab('tabStats', this)">📊 Thống Kê</button>
+      <button class="tab-btn" onclick="switchTab('tabBridges', this)">🔗 Soi Cầu</button>
+      <button class="tab-btn" onclick="switchTab('tabInsights', this)">💡 Nhận Định</button>
     </div>
 
     <!-- TAB 1: RESULTS -->
@@ -574,6 +575,43 @@
         </div>
       </div>
     </div>
+
+    <!-- TAB 4: INSIGHTS -->
+    <div id="tabInsights" class="tab-pane">
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-title">Nhận định tổng quan &amp; Xác suất tham khảo</div>
+        <div id="insightSummary" style="font-size:0.88rem; line-height:1.6;">Đang phân tích...</div>
+      </div>
+
+      <div class="split-layout" style="margin-bottom:14px;">
+        <div class="card">
+          <div class="card-title">Top 10 Bạch Thủ Lô (Hội tụ Cầu + Thống kê)</div>
+          <div class="table-wrap" style="max-height:58vh;">
+            <table>
+              <thead>
+                <tr><th>Số</th><th>% Hội tụ</th><th>Tần suất / Gan</th><th>Cơ sở nhận định</th></tr>
+              </thead>
+              <tbody id="tbodyInsightBT"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Top 5 Cặp Song Thủ Lô (AB–BA) sáng giá</div>
+          <div class="table-wrap" style="max-height:36vh; margin-bottom:14px;">
+            <table>
+              <thead>
+                <tr><th>Cặp số</th><th>% Hội tụ</th><th>Cơ sở nhận định</th></tr>
+              </thead>
+              <tbody id="tbodyInsightST"></tbody>
+            </table>
+          </div>
+
+          <div class="card-title">Bạc nhớ theo Đề kỳ mới nhất</div>
+          <div id="insightBacNho" class="chip-list"></div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <div class="toast" id="toast"></div>
@@ -638,6 +676,7 @@
       renderTable();
       renderStatsTable();
       renderBridges();
+      renderInsights();
     }
 
     function formatPrizeCell(text, q, wrap = false) {
@@ -855,6 +894,48 @@
         </div>
       `;
       if (shouldScroll && window.innerWidth <= 1000) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function renderInsights() {
+      const ins = currentStats.insights || {};
+      const p = currentStats.pascal || {};
+      const k3 = p.k3n || {};
+      const symTop = (ins.top_sym_active || []).map(b => `<strong>${b.ten_cau}</strong> → ${b.du_bao} (${b.thong}n)`).join('; ');
+
+      document.getElementById('insightSummary').innerHTML = `
+        <div>• <strong>Dữ liệu nền</strong>: Phân tích dựa trên kỳ mới nhất <strong>${ins.ky_moi_nhat || '--'}</strong> (ĐB đuôi <strong>${ins.de_moi_nhat || '--'}</strong>).</div>
+        <div>• <strong>Tín hiệu thống kê</strong>: Tỷ lệ Đề rơi lại Lô hôm sau đạt <strong>${ins.de_roi_rate || 0}%</strong>; Cầu Pascal hiện ra <strong>${p.song_thu || '--'}</strong> (K3N đạt <strong>${k3.st_rate || 0}%</strong>).</div>
+        <div>• <strong>Cầu đối xứng nổi bật</strong>: ${symTop || 'Đang cập nhật'}.</div>
+        <div style="color:var(--muted); font-size:0.8rem; margin-top:6px;">
+          * Lưu ý xác suất: Trên thực tế, xác suất ngẫu nhiên của 1 con lô bất kỳ là <strong>23,76%</strong> (cặp song thủ là <strong>41,80%</strong>). Cột <strong>"% Hội tụ"</strong> phản ánh mức độ trùng khớp nhiều cầu &amp; thống kê để hỗ trợ chọn lọc, không phải cam kết trúng tuyệt đối.
+        </div>
+      `;
+
+      document.getElementById('tbodyInsightBT').innerHTML = (ins.top_bt || []).map(x => `
+        <tr>
+          <td><strong style="color:var(--gold); font-size:1rem;">${x.so}</strong></td>
+          <td>
+            <span class="badge-hit">${x.ti_le_hoi_tu}%</span>
+            <div style="height:4px; background:#0f172a; border-radius:4px; margin-top:4px; width:64px;">
+              <div style="height:4px; background:var(--accent); border-radius:4px; width:${x.ti_le_hoi_tu}%;"></div>
+            </div>
+          </td>
+          <td style="white-space:nowrap;">${x.tan_suat} lần<div style="color:var(--muted); font-size:0.74rem;">Gan ${x.gan}n</div></td>
+          <td style="font-size:0.8rem;">${x.ly_do}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('tbodyInsightST').innerHTML = (ins.top_st || []).map(x => `
+        <tr>
+          <td><strong style="color:var(--sky); font-size:0.95rem; white-space:nowrap;">${x.cap}</strong></td>
+          <td><span class="badge-lon">${x.ti_le_hoi_tu}%</span></td>
+          <td style="font-size:0.8rem;">${x.ly_do}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('insightBacNho').innerHTML = (ins.bac_nho_top || []).map(x =>
+        `<span class="chip"><strong>${x.so}</strong> (${x.so_lan}/${ins.bac_nho_n} lần • ${x.ty_le}%)</span>`
+      ).join('') || '<span style="color:var(--muted);">Chưa đủ dữ liệu</span>';
     }
 
     function resetFilters() {

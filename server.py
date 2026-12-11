@@ -552,6 +552,147 @@ def compute_stats_and_bridges(records):
             })
         bridges_sym.sort(key=lambda x: (x["thong"], x["ty_le"]), reverse=True)
 
+    # Insights & % Prediction Engine (combines bridges + statistics)
+    num_scores = {f"{i:02d}": 0.0 for i in range(100)}
+    num_reasons = {f"{i:02d}": [] for i in range(100)}
+    stat_map = {x["so"]: x for x in number_table}
+
+    # 1. Symmetric bridges
+    for b in bridges_sym:
+        p1, p2 = [x.strip() for x in b["du_bao"].split("-")]
+        if b["thong"] >= 1:
+            pts = 6.0 * b["thong"] + max(0.0, (b["ty_le"] - 40.0) * 0.4)
+            num_scores[p1] += pts
+            num_scores[p2] += pts
+            num_reasons[p1].append(f"ĐX {b['ten_cau']} (ST {b['thong']}n)")
+            if p2 != p1:
+                num_reasons[p2].append(f"ĐX {b['ten_cau']} (ST {b['thong']}n)")
+        if b["bt_1"] >= 2:
+            num_scores[p1] += 5.0 * b["bt_1"]
+            num_reasons[p1].append(f"BT ĐX {b['ten_cau']} ({b['bt_1']}n)")
+        if b["bt_2"] >= 2:
+            num_scores[p2] += 5.0 * b["bt_2"]
+            num_reasons[p2].append(f"BT ĐX {b['ten_cau']} ({b['bt_2']}n)")
+
+    # 2. Position Song Thủ & Bạch Thủ bridges
+    for b in merged_st:
+        p1, p2 = [x.strip() for x in b["du_bao"].split("-")]
+        if b["thong"] >= 6:
+            pts = 2.5 * b["thong"]
+            num_scores[p1] += pts
+            num_scores[p2] += pts
+            lbl = f"Cầu {b['vi_tri_1']}+{b['vi_tri_2']} (ST {b['thong']}n)"
+            num_reasons[p1].append(lbl)
+            if p2 != p1:
+                num_reasons[p2].append(lbl)
+        if b["bt_1"] >= 5:
+            num_scores[p1] += 4.0 * b["bt_1"]
+            num_reasons[p1].append(f"BT {b['vi_tri_1']}+{b['vi_tri_2']} ({b['bt_1']}n)")
+        if b["bt_2"] >= 5:
+            num_scores[p2] += 4.0 * b["bt_2"]
+            num_reasons[p2].append(f"BT {b['vi_tri_2']}+{b['vi_tri_1']} ({b['bt_2']}n)")
+
+    # 3. Pascal bridge
+    p_bt = latest_ab
+    p_rev = latest_ab[::-1]
+    num_scores[p_bt] += 12.0
+    num_reasons[p_bt].append(f"Pascal BT ({pascal_data['k3n']['st_rate']}% K3N)")
+    if p_rev != p_bt:
+        num_scores[p_rev] += 8.0
+        num_reasons[p_rev].append(f"Pascal lộn ({pascal_data['k3n']['st_rate']}% K3N)")
+
+    # 4. Statistical signals: frequency, gan, Đề rơi, bạc nhớ
+    latest_de2 = latest_db[-2:]
+    latest_g1_2 = latest_g1[-2:]
+    de_fall_hits = sum(
+        1 for i in range(n_days - 1)
+        if chrono[i]["prizes"]["ĐB"][0][-2:] in day_sets[i + 1]
+    )
+    de_fall_rate = round(de_fall_hits / max(1, n_days - 1) * 100, 1)
+
+    num_scores[latest_de2] += 8.0
+    num_reasons[latest_de2].append(f"Đề rơi lại lô ({de_fall_rate}%)")
+    num_scores[latest_g1_2] += 5.0
+    num_reasons[latest_g1_2].append("G1 rơi lại lô")
+
+    bac_nho_counter = Counter()
+    bac_nho_n = 0
+    for i in range(n_days - 1):
+        if chrono[i]["prizes"]["ĐB"][0][-2:] == latest_de2:
+            bac_nho_n += 1
+            bac_nho_counter.update(day_sets[i + 1])
+    bac_nho_top = [
+        {"so": k, "so_lan": v, "ty_le": round(v / max(1, bac_nho_n) * 100, 1)}
+        for k, v in bac_nho_counter.most_common(6)
+    ]
+    for item in bac_nho_top[:5]:
+        s = item["so"]
+        num_scores[s] += 6.0
+        num_reasons[s].append(f"Bạc nhớ ĐB {latest_de2} ({item['so_lan']}/{bac_nho_n} lần)")
+
+    for s, st_info in stat_map.items():
+        if st_info["loto_lan"] >= 64:
+            num_scores[s] += 7.0
+            num_reasons[s].append(f"Tần suất cao ({st_info['loto_lan']} lần)")
+        if 10 <= st_info["gan_hien_tai"] <= 18:
+            num_scores[s] += 5.0
+            num_reasons[s].append(f"Gan {st_info['gan_hien_tai']}n (max {st_info['gan_cuc_dai']}n)")
+
+    max_raw_score = max(num_scores.values()) if num_scores else 1.0
+    if max_raw_score <= 0:
+        max_raw_score = 1.0
+
+    top_bt_picks = []
+    for s, sc in sorted(num_scores.items(), key=lambda x: (x[1], stat_map[x[0]]["loto_lan"]), reverse=True)[:10]:
+        conf_pct = round(min(94.0, 52.0 + (sc / max_raw_score) * 40.0), 1)
+        st_info = stat_map[s]
+        top_bt_picks.append({
+            "so": s,
+            "ti_le_hoi_tu": conf_pct,
+            "diem": round(sc, 1),
+            "tan_suat": st_info["loto_lan"],
+            "gan": st_info["gan_hien_tai"],
+            "ly_do": " • ".join(dict.fromkeys(num_reasons[s])) or "Thống kê ổn định",
+        })
+
+    # Top 5 Song Thủ pairs (AB - BA)
+    pair_scores = []
+    seen_pairs = set()
+    for i in range(100):
+        a = f"{i:02d}"
+        b = a[::-1]
+        if a == b:
+            continue
+        key = tuple(sorted((a, b)))
+        if key in seen_pairs:
+            continue
+        seen_pairs.add(key)
+        comb = num_scores[a] + num_scores[b]
+        reasons = list(dict.fromkeys(num_reasons[a] + num_reasons[b]))[:4]
+        pair_scores.append((key, comb, reasons))
+
+    pair_scores.sort(key=lambda x: x[1], reverse=True)
+    max_pair_sc = pair_scores[0][1] if pair_scores and pair_scores[0][1] > 0 else 1.0
+    top_st_picks = []
+    for (a, b), sc, reasons in pair_scores[:5]:
+        conf_pct = round(min(95.0, 58.0 + (sc / max_pair_sc) * 35.0), 1)
+        top_st_picks.append({
+            "cap": f"{a} - {b}",
+            "ti_le_hoi_tu": conf_pct,
+            "ly_do": " • ".join(reasons) or "Cân bằng tần suất",
+        })
+
+    insights_data = {
+        "ky_moi_nhat": chrono[-1]["ngay"],
+        "de_moi_nhat": latest_de2,
+        "de_roi_rate": de_fall_rate,
+        "bac_nho_n": bac_nho_n,
+        "bac_nho_top": bac_nho_top,
+        "top_bt": top_bt_picks,
+        "top_st": top_st_picks,
+        "top_sym_active": [b for b in bridges_sym if b["thong"] >= 2][:4],
+    }
+
     return {
         "top_de": [{"so": k, "so_lan": v} for k, v in db_2_counter.most_common(10)],
         "top_loto": [{"so": k, "so_lan": v} for k, v in loto_counter.most_common(10)],
@@ -562,6 +703,7 @@ def compute_stats_and_bridges(records):
         "pascal": pascal_data,
         "bridges_st": merged_st,
         "bridges_sym": bridges_sym,
+        "insights": insights_data,
     }
 
 
