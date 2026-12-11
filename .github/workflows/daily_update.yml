@@ -1,0 +1,42 @@
+name: Daily XSMB 200 Days Update
+
+on:
+  schedule:
+    # 18:35, 18:45, 19:10 Vietnam time (UTC+7) = 11:35, 11:45, 12:10 UTC
+    - cron: '35 11 * * *'
+    - cron: '45 11 * * *'
+    - cron: '10 12 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Fetch latest XSMB 200 days and build static site
+        run: python build_static.py --fetch
+
+      - name: Commit and push updated results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/ docs/
+          if git diff --staged --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "Update XSMB 200 days ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+            git push
+          fi

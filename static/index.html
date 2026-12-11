@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XSMB 200 Ngày - Kết Quả, Thống Kê & Soi Cầu Vị Trí</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --danger: #ef4444;
+      --gold: #f59e0b;
+      --sky: #38bdf8;
+      --highlight: #fef08a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 24px;
+      margin-bottom: 16px;
+    }
+    .title-block h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .badge-live {
+      font-size: 0.75rem;
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .meta-line {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-top: 4px;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    button, .btn {
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+    .btn-primary { background: var(--accent); color: #052e16; }
+    .btn-primary:hover { background: var(--accent-hover); color: #fff; }
+    .btn-primary:disabled { opacity: 0.6; cursor: wait; }
+    .btn-secondary { background: #334155; color: var(--text); }
+    .btn-secondary:hover { background: #475569; }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .tab-btn {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #052e16;
+      border-color: var(--accent);
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .grid-top {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+    .card h3 {
+      margin: 0 0 10px 0;
+      font-size: 0.95rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .latest-db {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--danger);
+      letter-spacing: 3px;
+    }
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .chip {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 0.85rem;
+    }
+    .chip strong { color: var(--gold); }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      margin-bottom: 16px;
+    }
+    .toolbar input, .toolbar select {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 0.92rem;
+      outline: none;
+    }
+    .toolbar input:focus, .toolbar select:focus { border-color: var(--accent); }
+    .search-info { margin-left: auto; font-size: 0.88rem; color: var(--muted); }
+
+    .table-wrap {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: auto;
+      max-height: 68vh;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+    thead th {
+      position: sticky;
+      top: 0;
+      background: #0f172a;
+      color: var(--muted);
+      font-weight: 700;
+      text-align: left;
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      z-index: 2;
+    }
+    tbody td {
+      padding: 10px;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.55);
+      vertical-align: top;
+    }
+    tbody tr:hover { background: rgba(255, 255, 255, 0.03); }
+    .col-db { font-weight: 800; font-size: 1rem; color: #f87171; white-space: nowrap; }
+    .col-g1 { font-weight: 700; color: var(--sky); white-space: nowrap; }
+    .col-date { white-space: nowrap; font-weight: 600; }
+    .num-hl {
+      background: var(--highlight);
+      color: #111827;
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-weight: 800;
+    }
+
+    .pascal-box {
+      font-family: 'Consolas', 'Courier New', monospace;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+      font-size: 1.05rem;
+      letter-spacing: 3px;
+      line-height: 1.7;
+    }
+    .pascal-final {
+      color: var(--gold);
+      font-weight: 800;
+      font-size: 1.35rem;
+    }
+    .badge-hit {
+      background: rgba(16, 185, 129, 0.18);
+      color: #34d399;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.8rem;
+    }
+    .badge-lon {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fbbf24;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.8rem;
+    }
+    .badge-miss {
+      background: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.8rem;
+    }
+    .clickable-row { cursor: pointer; }
+    .trace-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-top: 12px;
+      font-size: 0.85rem;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #10b981;
+      color: #052e16;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-weight: 700;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+      display: none;
+      z-index: 99;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-block">
+        <h1>
+          XSMB 200 Ngày — Kết Quả, Thống Kê & Soi Cầu
+          <span class="badge-live">Tự động cập nhật 18:35 hàng ngày</span>
+        </h1>
+        <div class="meta-line" id="metaLine">Đang tải dữ liệu...</div>
+      </div>
+      <div class="actions">
+        <button class="btn-primary" id="btnUpdate" onclick="triggerUpdate()">🔄 Cập nhật ngay</button>
+        <a class="btn btn-secondary" href="/api/export.csv" download="xsmb_200_ngay.csv">📥 Tải CSV</a>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('tabResults', this)">📋 Bảng Kết Quả 200 Ngày</button>
+      <button class="tab-btn" onclick="switchTab('tabStats', this)">📊 Bảng Thống Kê (00–99)</button>
+      <button class="tab-btn" onclick="switchTab('tabBridges', this)">🔗 Vị Trí Cầu & Cầu Pascal</button>
+    </div>
+
+    <!-- TAB 1: RESULTS -->
+    <div id="tabResults" class="tab-pane active">
+      <div class="grid-top">
+        <div class="card">
+          <h3>Kỳ quay mới nhất</h3>
+          <div id="latestDate" style="font-weight:600; margin-bottom:4px;">--</div>
+          <div class="latest-db" id="latestDB">-----</div>
+          <div id="latestG1" style="color: var(--muted); font-size:0.9rem; margin-top:4px;">Giải Nhất: --</div>
+        </div>
+        <div class="card">
+          <h3>Top 10 Đuôi ĐB (Đề) về nhiều</h3>
+          <div class="chip-list" id="topDe"></div>
+        </div>
+        <div class="card">
+          <h3>Top 10 Lô tô 2 số về nhiều</h3>
+          <div class="chip-list" id="topLoto"></div>
+        </div>
+        <div class="card">
+          <h3>Top 10 Lô gan (lâu chưa về)</h3>
+          <div class="chip-list" id="topGan"></div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <input type="text" id="searchNum" placeholder="Dò số (VD: 51, 951, 79951)..." oninput="renderTable()" style="min-width: 240px;" />
+        <select id="filterThu" onchange="renderTable()">
+          <option value="">Tất cả các thứ</option>
+          <option value="Thứ 2">Thứ 2</option>
+          <option value="Thứ 3">Thứ 3</option>
+          <option value="Thứ 4">Thứ 4</option>
+          <option value="Thứ 5">Thứ 5</option>
+          <option value="Thứ 6">Thứ 6</option>
+          <option value="Thứ 7">Thứ 7</option>
+          <option value="Chủ nhật">Chủ nhật</option>
+        </select>
+        <input type="text" id="searchDate" placeholder="Lọc ngày (VD: 12/2026)..." oninput="renderTable()" />
+        <button class="btn-secondary" onclick="resetFilters()">Xóa lọc</button>
+        <div class="search-info" id="countInfo">Hiển thị: 0 ngày</div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>STT</th><th>Ngày</th><th>Thứ</th><th>ĐB</th><th>G1</th><th>G2</th><th>G3</th><th>G4</th><th>G5</th><th>G6</th><th>G7</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyResults"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 2: STATS 00-99 -->
+    <div id="tabStats" class="tab-pane">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Tần suất Đầu ĐB (0–9) trong 200 ngày</h3>
+          <div class="chip-list" id="dauDe"></div>
+        </div>
+        <div class="card">
+          <h3>Tần suất Đuôi ĐB (0–9) trong 200 ngày</h3>
+          <div class="chip-list" id="duoiDe"></div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <input type="text" id="filterStatNum" placeholder="Tìm số (00–99)..." oninput="renderStatsTable()" />
+        <select id="sortStatBy" onchange="renderStatsTable()">
+          <option value="so">Sắp xếp: Từ 00 đến 99</option>
+          <option value="loto_desc">Lô tô về nhiều nhất</option>
+          <option value="loto_asc">Lô tô về ít nhất</option>
+          <option value="de_desc">Về Đề nhiều nhất</option>
+          <option value="gan_desc">Đang gan lâu nhất</option>
+          <option value="maxgan_desc">Gan cực đại cao nhất</option>
+        </select>
+        <div class="search-info">Kỳ vọng ngẫu nhiên trung bình: 54 lần / 200 ngày</div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Số</th>
+              <th>Số lần về Lô tô (200 ngày)</th>
+              <th>Số lần về Đề (ĐB)</th>
+              <th>Đang gan (ngày chưa về)</th>
+              <th>Gan cực đại (trong 200 ngày)</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyStats"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 3: BRIDGES & PASCAL -->
+    <div id="tabBridges" class="tab-pane">
+      <div class="card" style="margin-bottom:18px;">
+        <h3>Cầu Đối Xứng Trong 1 Giải &amp; Giải 7 (49 cầu — bấm vào dòng để xem lịch sử)</h3>
+        <div style="color:var(--muted); font-size:0.86rem; margin-bottom:10px;">
+          Quy luật: 5 số <code>abcde → ae,ea / bd,db</code> • 4 số <code>abcd → ad,da / bc,cb</code> • 3 số <code>abc → ac,ca</code> • Giải 7 <code>ab-cd-ef-gh → ad,da / bc,cb / cf,fc / de,ed / eh,he / fg,gf</code>
+        </div>
+        <div class="table-wrap" style="max-height:360px;">
+          <table>
+            <thead>
+              <tr><th>Tên cầu đối xứng</th><th>Thông Song thủ</th><th>Chạy Bạch thủ</th><th>Từ số (kỳ mới nhất)</th><th>Cặp kỳ tới</th><th>Tỷ lệ ăn (199 ngày)</th></tr>
+            </thead>
+            <tbody id="tbodyBridgeSym"></tbody>
+          </table>
+        </div>
+        <div class="trace-box" id="traceSym">Chọn 1 cầu đối xứng ở trên để xem chi tiết từng ngày cầu chạy.</div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Cầu Pascal (ĐB + G1) — Kỳ mới nhất</h3>
+          <div id="pascalHeader" style="margin-bottom:10px; font-size:0.9rem; color:var(--muted);">--</div>
+          <div class="pascal-box" id="pascalTriangle">--</div>
+          <div id="pascalSummary" style="margin-top:12px; font-size:0.9rem;">--</div>
+        </div>
+        <div class="card">
+          <h3>Lịch sử Cầu Pascal 15 kỳ gần nhất</h3>
+          <div class="table-wrap" style="max-height:340px;">
+            <table>
+              <thead>
+                <tr><th>Ngày tính</th><th>ĐB + G1</th><th>Cặp Pascal</th><th>Kết quả hôm sau</th></tr>
+              </thead>
+              <tbody id="tbodyPascal"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Top Cầu Bạch Thủ đang chạy (bấm vào dòng để xem lịch sử)</h3>
+          <div class="table-wrap" style="max-height:380px;">
+            <table>
+              <thead>
+                <tr><th>Thông</th><th>Vị trí 1</th><th>Vị trí 2</th><th>Dự báo kỳ tới</th></tr>
+              </thead>
+              <tbody id="tbodyBridgeBT"></tbody>
+            </table>
+          </div>
+          <div class="trace-box" id="traceBT">Chọn 1 cầu Bạch thủ ở trên để xem chi tiết từng ngày cầu chạy.</div>
+        </div>
+
+        <div class="card">
+          <h3>Top Cầu Song Thủ (AB–BA) đang chạy (bấm vào dòng để xem lịch sử)</h3>
+          <div class="table-wrap" style="max-height:380px;">
+            <table>
+              <thead>
+                <tr><th>Thông ST</th><th>Chạy Bạch thủ</th><th>Vị trí 1</th><th>Vị trí 2</th><th>Cặp kỳ tới</th></tr>
+              </thead>
+              <tbody id="tbodyBridgeST"></tbody>
+            </table>
+          </div>
+          <div class="trace-box" id="traceST">Chọn 1 cầu Song thủ ở trên để xem chi tiết từng ngày cầu chạy.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let allRecords = [];
+    let currentStats = {};
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function showToast(msg, isErr = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.background = isErr ? '#ef4444' : '#10b981';
+      el.style.color = isErr ? '#fff' : '#052e16';
+      el.style.display = 'block';
+      setTimeout(() => { el.style.display = 'none'; }, 3500);
+    }
+
+    function applyData(data) {
+      allRecords = data.records || [];
+      currentStats = data.stats || {};
+      const meta = data.meta || {};
+
+      document.getElementById('metaLine').textContent =
+        `Khoảng thời gian: ${meta.oldest_date || '--'} → ${meta.newest_date || '--'} (${meta.count || 0} kỳ) • Cập nhật lúc: ${meta.last_updated || '--'}`;
+
+      if (allRecords.length > 0) {
+        const first = allRecords[0];
+        document.getElementById('latestDate').textContent = `${first.thu}, ${first.ngay}`;
+        document.getElementById('latestDB').textContent = first.DB;
+        document.getElementById('latestG1').textContent = `Giải Nhất: ${first.G1}`;
+      }
+
+      document.getElementById('topDe').innerHTML = (currentStats.top_de || [])
+        .map(x => `<span class="chip"><strong>${x.so}</strong> (${x.so_lan})</span>`).join('');
+      document.getElementById('topLoto').innerHTML = (currentStats.top_loto || [])
+        .map(x => `<span class="chip"><strong>${x.so}</strong> (${x.so_lan})</span>`).join('');
+      document.getElementById('topGan').innerHTML = (currentStats.top_gan || [])
+        .map(x => `<span class="chip"><strong>${x.so}</strong> (${x.ngay_chua_ve}n)</span>`).join('');
+
+      document.getElementById('dauDe').innerHTML = (currentStats.dau_de || [])
+        .map(x => `<span class="chip">Đầu <strong>${x.so}</strong>: ${x.so_lan} lần</span>`).join('');
+      document.getElementById('duoiDe').innerHTML = (currentStats.duoi_de || [])
+        .map(x => `<span class="chip">Đuôi <strong>${x.so}</strong>: ${x.so_lan} lần</span>`).join('');
+
+      renderTable();
+      renderStatsTable();
+      renderBridges();
+    }
+
+    function highlightCell(text, q) {
+      if (!q) return text;
+      return text.split(' - ').map(p => {
+        if (q.length === 2 ? p.endsWith(q) : p.includes(q)) {
+          return `<span class="num-hl">${p}</span>`;
+        }
+        return p;
+      }).join(' - ');
+    }
+
+    function renderTable() {
+      const qNum = document.getElementById('searchNum').value.trim();
+      const qThu = document.getElementById('filterThu').value.toLowerCase();
+      const qDate = document.getElementById('searchDate').value.trim().toLowerCase();
+
+      const filtered = allRecords.filter(r => {
+        if (qThu && r.thu.toLowerCase() !== qThu) return false;
+        if (qDate && !r.ngay.toLowerCase().includes(qDate)) return false;
+        if (qNum) {
+          const allNums = [r.DB, r.G1, r.G2, r.G3, r.G4, r.G5, r.G6, r.G7].join(' ').split(/[\s-]+/);
+          if (!allNums.some(n => qNum.length === 2 ? n.endsWith(qNum) : n.includes(qNum))) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('countInfo').textContent = `Hiển thị: ${filtered.length} / ${allRecords.length} ngày`;
+      document.getElementById('tbodyResults').innerHTML = filtered.map(r => `
+        <tr>
+          <td>${r.stt}</td>
+          <td class="col-date">${r.ngay}</td>
+          <td style="white-space:nowrap;">${r.thu}</td>
+          <td class="col-db">${highlightCell(r.DB, qNum)}</td>
+          <td class="col-g1">${highlightCell(r.G1, qNum)}</td>
+          <td>${highlightCell(r.G2, qNum)}</td>
+          <td>${highlightCell(r.G3, qNum)}</td>
+          <td>${highlightCell(r.G4, qNum)}</td>
+          <td>${highlightCell(r.G5, qNum)}</td>
+          <td>${highlightCell(r.G6, qNum)}</td>
+          <td>${highlightCell(r.G7, qNum)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderStatsTable() {
+      const q = document.getElementById('filterStatNum').value.trim();
+      const sortBy = document.getElementById('sortStatBy').value;
+      let list = [...(currentStats.number_table || [])];
+      if (q) list = list.filter(x => x.so.includes(q));
+
+      if (sortBy === 'loto_desc') list.sort((a, b) => b.loto_lan - a.loto_lan);
+      else if (sortBy === 'loto_asc') list.sort((a, b) => a.loto_lan - b.loto_lan);
+      else if (sortBy === 'de_desc') list.sort((a, b) => b.de_lan - a.de_lan);
+      else if (sortBy === 'gan_desc') list.sort((a, b) => b.gan_hien_tai - a.gan_hien_tai);
+      else if (sortBy === 'maxgan_desc') list.sort((a, b) => b.gan_cuc_dai - a.gan_cuc_dai);
+      else list.sort((a, b) => a.so.localeCompare(b.so));
+
+      document.getElementById('tbodyStats').innerHTML = list.map(x => `
+        <tr>
+          <td><strong style="color:var(--gold); font-size:1rem;">${x.so}</strong></td>
+          <td>${x.loto_lan} lần</td>
+          <td>${x.de_lan} lần</td>
+          <td>${x.gan_hien_tai} ngày</td>
+          <td>${x.gan_cuc_dai} ngày</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderBridges() {
+      const p = currentStats.pascal || {};
+      if (p.steps) {
+        document.getElementById('pascalHeader').textContent =
+          `Từ kỳ ${p.ngay}: ĐB ${p.db} + G1 ${p.g1} → Bạch thủ: ${p.bach_thu} | Song thủ: ${p.song_thu}`;
+        document.getElementById('pascalTriangle').innerHTML = p.steps.map((s, idx) =>
+          idx === p.steps.length - 1 ? `<div class="pascal-final">${s}</div>` : `<div>${s}</div>`
+        ).join('');
+        document.getElementById('pascalSummary').innerHTML =
+          `Backtest ${p.total_tests} kỳ: Bạch thủ trúng <strong>${p.bt_hits}/${p.total_tests} (${p.bt_rate}%)</strong> • Song thủ trúng <strong>${p.st_hits}/${p.total_tests} (${p.st_rate}%)</strong>`;
+      }
+
+      document.getElementById('tbodyPascal').innerHTML = (p.recent || []).map(r => {
+        const cls = r.ket_qua.includes('Bạch') ? 'badge-hit' : (r.ket_qua.includes('Lộn') ? 'badge-lon' : 'badge-miss');
+        return `<tr>
+          <td>${r.ngay_tinh}</td>
+          <td>${r.db_g1}</td>
+          <td><strong>${r.cap}</strong></td>
+          <td>${r.ngay_kq}: <span class="${cls}">${r.ket_qua}</span></td>
+        </tr>`;
+      }).join('');
+
+      const bt = currentStats.bridges_bt || [];
+      document.getElementById('tbodyBridgeBT').innerHTML = bt.map((b, idx) => `
+        <tr class="clickable-row" onclick="showTrace('bt', ${idx})">
+          <td><strong>${b.thong} ngày</strong></td>
+          <td>${b.vi_tri_1}</td>
+          <td>${b.vi_tri_2}</td>
+          <td><strong style="color:var(--gold);">${b.du_bao}</strong></td>
+        </tr>
+      `).join('');
+
+      const st = currentStats.bridges_st || [];
+      document.getElementById('tbodyBridgeST').innerHTML = st.map((b, idx) => `
+        <tr class="clickable-row" onclick="showTrace('st', ${idx})">
+          <td><strong>${b.thong} ngày</strong></td>
+          <td><span class="badge-lon">${b.bt_info || '--'}</span></td>
+          <td>${b.vi_tri_1}</td>
+          <td>${b.vi_tri_2}</td>
+          <td><strong style="color:var(--sky);">${b.du_bao}</strong></td>
+        </tr>
+      `).join('');
+
+      const sym = currentStats.bridges_sym || [];
+      document.getElementById('tbodyBridgeSym').innerHTML = sym.map((b, idx) => `
+        <tr class="clickable-row" onclick="showSymTrace(${idx})">
+          <td><strong>${b.ten_cau}</strong></td>
+          <td>${b.thong > 0 ? `<span class="badge-hit">${b.thong} ngày</span>` : `<span class="badge-miss">0 ngày</span>`}</td>
+          <td>${(b.bt_1 > 0 || b.bt_2 > 0) ? `<span class="badge-lon">${b.bt_info}</span>` : `<span class="badge-miss">0n</span>`}</td>
+          <td>${b.tu_so}</td>
+          <td><strong style="color:var(--gold);">${b.du_bao}</strong></td>
+          <td>${b.hits}/${b.total} (${b.ty_le}%)</td>
+        </tr>
+      `).join('');
+
+      if (bt.length > 0) showTrace('bt', 0);
+      if (st.length > 0) showTrace('st', 0);
+      if (sym.length > 0) showSymTrace(0);
+    }
+
+    function showSymTrace(idx) {
+      const sym = currentStats.bridges_sym || [];
+      const b = sym[idx];
+      if (!b) return;
+      const rows = (b.trace || []).map(t => `
+        <tr>
+          <td>${t.ngay_soi}</td>
+          <td><code>${t.tu_so}</code></td>
+          <td><strong>${t.so_ghep}</strong></td>
+          <td>${t.ngay_ve}</td>
+          <td>${t.ve_so === 'Gãy' ? '<span class="badge-miss">Gãy</span>' : `<span class="badge-hit">${t.ve_so}</span>`}</td>
+        </tr>
+      `).join('');
+      document.getElementById('traceSym').innerHTML = `
+        <div style="margin-bottom:8px; color:var(--gold); font-weight:700;">
+          Lịch sử ${b.ten_cau} (${b.trace.length} ngày gần nhất • Song thủ thông ${b.thong} ngày • Bạch thủ: ${b.bt_info} • kỳ tới: ${b.du_bao})
+        </div>
+        <div class="table-wrap" style="max-height:260px;">
+          <table>
+            <thead><tr><th>Ngày soi</th><th>Từ số</th><th>Số ghép</th><th>Ngày về</th><th>Kết quả (nháy)</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function showTrace(type, idx) {
+      const list = type === 'bt' ? (currentStats.bridges_bt || []) : (currentStats.bridges_st || []);
+      const b = list[idx];
+      if (!b) return;
+      const targetId = type === 'bt' ? 'traceBT' : 'traceST';
+      const rows = (b.trace || []).map(t => `
+        <tr>
+          <td>${t.ngay_soi}</td>
+          <td><strong>${t.so_ghep}</strong></td>
+          <td>${t.ngay_ve}</td>
+          <td>${t.ve_so === 'Gãy' ? '<span class="badge-miss">Gãy</span>' : `<span class="badge-hit">${t.ve_so}</span>`}</td>
+        </tr>
+      `).join('');
+      document.getElementById(targetId).innerHTML = `
+        <div style="margin-bottom:8px; color:var(--gold); font-weight:700;">
+          Lịch sử cầu ${b.vi_tri_1} + ${b.vi_tri_2} (${b.trace.length} ngày gần nhất • thông ${b.thong} ngày${b.bt_info ? ` • Bạch thủ: ${b.bt_info}` : ''} • dự báo: ${b.du_bao})
+        </div>
+        <div class="table-wrap" style="max-height:260px;">
+          <table>
+            <thead><tr><th>Ngày soi</th><th>Số ghép</th><th>Ngày về</th><th>Kết quả (nháy)</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function resetFilters() {
+      document.getElementById('searchNum').value = '';
+      document.getElementById('filterThu').value = '';
+      document.getElementById('searchDate').value = '';
+      renderTable();
+    }
+
+    let isStaticMode = false;
+
+    async function loadResults() {
+      try {
+        const res = await fetch('/api/results');
+        if (!res.ok) throw new Error('no-api');
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        applyData(data);
+      } catch (_) {
+        try {
+          isStaticMode = true;
+          const csvBtn = document.querySelector('a[download="xsmb_200_ngay.csv"]');
+          if (csvBtn) csvBtn.href = './data/xsmb_200_ngay.csv';
+          const res2 = await fetch('./data/payload.json?t=' + Date.now());
+          if (!res2.ok) throw new Error('Không tải được payload.json');
+          const data2 = await res2.json();
+          applyData(data2);
+        } catch (err) {
+          showToast('Lỗi tải dữ liệu: ' + err.message, true);
+        }
+      }
+    }
+
+    async function triggerUpdate() {
+      const btn = document.getElementById('btnUpdate');
+      btn.disabled = true;
+      btn.textContent = '⏳ Đang cập nhật...';
+      try {
+        if (isStaticMode) {
+          const res2 = await fetch('./data/payload.json?t=' + Date.now());
+          const data2 = await res2.json();
+          applyData(data2);
+          showToast('✅ Đã tải lại dữ liệu mới nhất từ GitHub!');
+        } else {
+          const res = await fetch('/api/update', { method: 'POST' });
+          const data = await res.json();
+          if (!data.ok) throw new Error(data.error || 'Lỗi không xác định');
+          applyData(data);
+          showToast('✅ Đã cập nhật kết quả mới nhất!');
+        }
+      } catch (err) {
+        showToast('Lỗi cập nhật: ' + err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔄 Cập nhật ngay';
+      }
+    }
+
+    loadResults();
+  </script>
+</body>
+</html>

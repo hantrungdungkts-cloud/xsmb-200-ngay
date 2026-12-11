@@ -1,0 +1,611 @@
+import csv
+import datetime
+import json
+import os
+import re
+import ssl
+import threading
+import time
+import urllib.request
+from collections import Counter
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlparse
+
+from bs4 import BeautifulSoup
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(BASE_DIR, "data")
+STATIC_DIR = os.path.join(BASE_DIR, "static")
+JSON_PATH = os.path.join(DATA_DIR, "xsmb_200_ngay.json")
+CSV_PATH = os.path.join(DATA_DIR, "xsmb_200_ngay.csv")
+META_PATH = os.path.join(DATA_DIR, "meta.json")
+
+SOURCE_URL = "https://ketqua.vn/so-ket-qua-200-ngay"
+EXPECTED_COUNTS = {"ĐB": 1, "G1": 1, "G2": 2, "G3": 6, "G4": 4, "G5": 6, "G6": 3, "G7": 4}
+PRIZE_ORDER = ["ĐB", "G1", "G2", "G3", "G4", "G5", "G6", "G7"]
+
+os.makedirs(DATA_DIR, exist_ok=True)
+os.makedirs(STATIC_DIR, exist_ok=True)
+
+DATA_LOCK = threading.Lock()
+
+
+def parse_date_key(date_str: str):
+    try:
+        return datetime.datetime.strptime(date_str, "%d/%m/%Y")
+    except Exception:
+        return datetime.datetime.min
+
+
+def fetch_and_update_200_days():
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+    }
+    req = urllib.request.Request(SOURCE_URL, headers=headers)
+    with urllib.request.urlopen(req, timeout=30, context=ctx) as resp:
+        html = resp.read().decode("utf-8", errors="ignore")
+
+    soup = BeautifulSoup(html, "html.parser")
+    books = soup.select(".result-book")
+    records = []
+
+    for idx, book in enumerate(books):
+        table = book.select_one("table")
+        if not table:
+            continue
+        header_text = table.get_text(" ", strip=True)
+        m_date = re.search(r"XSMB\s+(Thứ\s+\d+|Chủ\s+Nhật),\s*(\d{2}/\d{2}/\d{4})", header_text, re.I)
+        if m_date:
+            weekday = m_date.group(1).strip()
+            date_str = m_date.group(2).strip()
+        else:
+            m_fb = re.search(r"(\d{2}/\d{2}/\d{4})", header_text)
+            if not m_fb:
+                continue
+            date_str = m_fb.group(1)
+            weekday = ""
+
+        prizes = {k: [] for k in EXPECTED_COUNTS}
+        ma_db = ""
+        current_prize = None
+
+        for tr in table.select("tr"):
+            cells = [c.get_text(" ", strip=True) for c in tr.select("th, td")]
+            if not cells:
+                continue
+            first = cells[0]
+            if first in EXPECTED_COUNTS:
+                current_prize = first
+                nums = [x for x in cells[1:] if re.fullmatch(r"\d+", x)]
+                prizes[current_prize].extend(nums)
+            elif current_prize is not None and all(re.fullmatch(r"\d+", c) for c in cells):
+                prizes[current_prize].extend(cells)
+            elif len(cells) == 1 and ("ML" in first or "-" in first) and "XSMB" not in first:
+                ma_db = first
+
+        records.append({
+            "stt": idx + 1,
+            "ngay": date_str,
+            "thu": weekday,
+            "ma_db": ma_db,
+            "DB": " ".join(prizes["ĐB"]),
+            "G1": " ".join(prizes["G1"]),
+            "G2": " - ".join(prizes["G2"]),
+            "G3": " - ".join(prizes["G3"]),
+            "G4": " - ".join(prizes["G4"]),
+            "G5": " - ".join(prizes["G5"]),
+            "G6": " - ".join(prizes["G6"]),
+            "G7": " - ".join(prizes["G7"]),
+            "prizes": prizes,
+        })
+
+    if not records:
+        raise RuntimeError("Không tìm thấy dữ liệu kết quả từ nguồn ketqua.vn")
+
+    by_date = {r["ngay"]: r for r in records}
+    sorted_records = sorted(by_date.values(), key=lambda x: parse_date_key(x["ngay"]), reverse=True)[:200]
+    for i, r in enumerate(sorted_records, 1):
+        r["stt"] = i
+
+    now_str = datetime.datetime.now().strftime("%d/%m/%Y %H:%M:%S")
+    meta = {
+        "last_updated": now_str,
+        "count": len(sorted_records),
+        "newest_date": sorted_records[0]["ngay"],
+        "oldest_date": sorted_records[-1]["ngay"],
+        "source": SOURCE_URL,
+    }
+
+    with DATA_LOCK:
+        with open(JSON_PATH, "w", encoding="utf-8") as f:
+            json.dump(sorted_records, f, ensure_ascii=False, indent=2)
+        with open(META_PATH, "w", encoding="utf-8") as f:
+            json.dump(meta, f, ensure_ascii=False, indent=2)
+        fieldnames = ["stt", "ngay", "thu", "ma_db", "DB", "G1", "G2", "G3", "G4", "G5", "G6", "G7"]
+        with open(CSV_PATH, "w", encoding="utf-8-sig", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=fieldnames)
+            writer.writeheader()
+            for r in sorted_records:
+                writer.writerow({k: r[k] for k in fieldnames})
+
+    return meta
+
+
+def extract_positions(rec):
+    digits = []
+    labels = []
+    for p in PRIZE_ORDER:
+        vals = rec.get("prizes", {}).get(p, [])
+        for idx, num in enumerate(vals, 1):
+            tag = p if len(vals) == 1 else f"{p}.{idx}"
+            for d_idx, ch in enumerate(num, 1):
+                digits.append(ch)
+                labels.append(f"{tag}[{d_idx}]")
+    return digits, labels
+
+
+def pascal_steps(db: str, g1: str):
+    row = [int(c) for c in (db + g1)]
+    steps = ["".join(map(str, row))]
+    while len(row) > 2:
+        row = [(row[i] + row[i + 1]) % 10 for i in range(len(row) - 1)]
+        steps.append("".join(map(str, row)))
+    return steps[-1], steps
+
+
+def extract_symmetric_groups(rec):
+    """Trích xuất các nhóm cầu đối xứng theo đúng quy luật cho từng giải."""
+    groups = []
+    prizes = rec.get("prizes", {})
+
+    # 1. Giải 5 số (abcde -> ae,ea và bd,db) & Giải 4 số (abcd -> ad,da và bc,cb) & Giải 3 số (abc -> ac,ca)
+    for p in ["ĐB", "G1", "G2", "G3", "G4", "G5", "G6"]:
+        vals = prizes.get(p, [])
+        for idx, num in enumerate(vals, 1):
+            tag = p if len(vals) == 1 else f"{p}.{idx}"
+            if len(num) == 5:
+                a, b, _, d, e = num[0], num[1], num[2], num[3], num[4]
+                groups.append((f"{tag} (ngoài: 1-5)", [a + e, e + a], num))
+                groups.append((f"{tag} (trong: 2-4)", [b + d, d + b], num))
+            elif len(num) == 4:
+                a, b, c, d = num[0], num[1], num[2], num[3]
+                groups.append((f"{tag} (ngoài: 1-4)", [a + d, d + a], num))
+                groups.append((f"{tag} (trong: 2-3)", [b + c, c + b], num))
+            elif len(num) == 3:
+                a, _, c = num[0], num[1], num[2]
+                groups.append((f"{tag} (1-3)", [a + c, c + a], num))
+
+    # 2. Giải 7 (4 giải ab-cd-ef-gh -> ad,da, bc,cb, cf,fc, de,ed, eh,he, fg,gf)
+    g7 = prizes.get("G7", [])
+    if len(g7) == 4 and all(len(x) == 2 for x in g7):
+        pairs = [
+            ("G7.1-G7.2 (1-4)", g7[0][0] + g7[1][1], g7[1][1] + g7[0][0], f"{g7[0]}-{g7[1]}"),
+            ("G7.1-G7.2 (2-3)", g7[0][1] + g7[1][0], g7[1][0] + g7[0][1], f"{g7[0]}-{g7[1]}"),
+            ("G7.2-G7.3 (1-4)", g7[1][0] + g7[2][1], g7[2][1] + g7[1][0], f"{g7[1]}-{g7[2]}"),
+            ("G7.2-G7.3 (2-3)", g7[1][1] + g7[2][0], g7[2][0] + g7[1][1], f"{g7[1]}-{g7[2]}"),
+            ("G7.3-G7.4 (1-4)", g7[2][0] + g7[3][1], g7[3][1] + g7[2][0], f"{g7[2]}-{g7[3]}"),
+            ("G7.3-G7.4 (2-3)", g7[2][1] + g7[3][0], g7[3][0] + g7[2][1], f"{g7[2]}-{g7[3]}"),
+        ]
+        for name, c1, c2, raw in pairs:
+            groups.append((name, [c1, c2], raw))
+
+    return groups
+
+
+def compute_stats_and_bridges(records):
+    # records is newest -> oldest
+    chrono = list(reversed(records))
+    n_days = len(chrono)
+
+    db_2_counter = Counter()
+    loto_counter = Counter()
+    dau_counter = Counter()
+    duoi_counter = Counter()
+    day_sets = []
+    day_counters = []
+
+    for r in chrono:
+        db_list = r.get("prizes", {}).get("ĐB", [])
+        if db_list and len(db_list[0]) >= 2:
+            de2 = db_list[0][-2:]
+            db_2_counter[de2] += 1
+            dau_counter[de2[0]] += 1
+            duoi_counter[de2[1]] += 1
+        s = set()
+        dc = Counter()
+        for nums in r.get("prizes", {}).values():
+            for n in nums:
+                if len(n) >= 2:
+                    two = n[-2:]
+                    loto_counter[two] += 1
+                    s.add(two)
+                    dc[two] += 1
+        day_sets.append(s)
+        day_counters.append(dc)
+
+    def short_date(d_str):
+        return d_str[:5] if len(d_str) >= 5 else d_str
+
+    def format_hits(pair, dc):
+        parts = []
+        for x in dict.fromkeys(pair):
+            cnt = dc.get(x, 0)
+            if cnt > 0:
+                parts.append(f"{x} ({cnt} nháy)")
+        return ", ".join(parts) if parts else "Gãy"
+
+    # Full 00-99 table
+    number_table = []
+    for i in range(100):
+        s = f"{i:02d}"
+        # current gan (from newest)
+        cur_gan = n_days
+        for idx in range(n_days):
+            if s in day_sets[n_days - 1 - idx]:
+                cur_gan = idx
+                break
+        # max gan in chrono
+        last_i = -1
+        mg = 0
+        for idx, ds in enumerate(day_sets):
+            if s in ds:
+                mg = max(mg, idx - last_i - 1)
+                last_i = idx
+        mg = max(mg, n_days - 1 - last_i)
+        number_table.append({
+            "so": s,
+            "loto_lan": loto_counter.get(s, 0),
+            "de_lan": db_2_counter.get(s, 0),
+            "gan_hien_tai": cur_gan,
+            "gan_cuc_dai": mg,
+        })
+
+    top_gan = sorted(number_table, key=lambda x: x["gan_hien_tai"], reverse=True)[:10]
+
+    # Pascal analysis
+    bt_hits = 0
+    st_hits = 0
+    pascal_recent = []
+    for i in range(n_days - 1):
+        r0 = chrono[i]
+        r1 = chrono[i + 1]
+        db0 = r0["prizes"]["ĐB"][0]
+        g10 = r0["prizes"]["G1"][0]
+        ab, _ = pascal_steps(db0, g10)
+        ba = ab[::-1]
+        h_bt = ab in day_sets[i + 1]
+        h_st = h_bt or (ba in day_sets[i + 1])
+        if h_bt:
+            bt_hits += 1
+        if h_st:
+            st_hits += 1
+        if i >= n_days - 16:
+            hits_txt = format_hits([ab, ba], day_counters[i + 1])
+            pascal_recent.append({
+                "ngay_tinh": short_date(r0["ngay"]),
+                "db_g1": f"{db0} + {g10}",
+                "cap": f"{ab} - {ba}",
+                "ngay_kq": short_date(r1["ngay"]),
+                "ket_qua": f"Ăn Bạch thủ ({hits_txt})" if h_bt else (f"Ăn Lộn ({hits_txt})" if h_st else "Gãy"),
+            })
+    pascal_recent.reverse()
+
+    latest_db = chrono[-1]["prizes"]["ĐB"][0]
+    latest_g1 = chrono[-1]["prizes"]["G1"][0]
+    latest_ab, latest_steps = pascal_steps(latest_db, latest_g1)
+    pascal_data = {
+        "ngay": chrono[-1]["ngay"],
+        "db": latest_db,
+        "g1": latest_g1,
+        "bach_thu": latest_ab,
+        "song_thu": f"{latest_ab} - {latest_ab[::-1]}",
+        "steps": latest_steps,
+        "bt_rate": round(bt_hits / max(1, n_days - 1) * 100, 2),
+        "st_rate": round(st_hits / max(1, n_days - 1) * 100, 2),
+        "bt_hits": bt_hits,
+        "st_hits": st_hits,
+        "total_tests": max(0, n_days - 1),
+        "recent": pascal_recent,
+    }
+
+    # Position bridges (107 positions)
+    all_digits = []
+    labels = None
+    for r in chrono:
+        d, lbl = extract_positions(r)
+        if labels is None:
+            labels = lbl
+        all_digits.append(d)
+
+    M = len(labels) if labels else 0
+    active_bt = []
+    active_st = []
+
+    if M > 0 and n_days >= 2:
+        for i in range(M):
+            for j in range(M):
+                if i == j or len(all_digits[n_days - 1]) <= max(i, j):
+                    continue
+                # Bạch thủ streak
+                s_bt = 0
+                t = n_days - 2
+                while t >= 0 and len(all_digits[t]) > max(i, j):
+                    code = all_digits[t][i] + all_digits[t][j]
+                    if code in day_sets[t + 1]:
+                        s_bt += 1
+                        t -= 1
+                    else:
+                        break
+                if s_bt >= 4:
+                    pred = all_digits[n_days - 1][i] + all_digits[n_days - 1][j]
+                    trace_start = max(0, min(n_days - 1 - s_bt, n_days - 31))
+                    trace = []
+                    for k in range(n_days - 2, trace_start - 1, -1):
+                        if len(all_digits[k]) <= max(i, j):
+                            continue
+                        c = all_digits[k][i] + all_digits[k][j]
+                        trace.append({
+                            "ngay_soi": short_date(chrono[k]["ngay"]),
+                            "so_ghep": c,
+                            "ngay_ve": short_date(chrono[k + 1]["ngay"]),
+                            "ve_so": format_hits([c], day_counters[k + 1]),
+                        })
+                    active_bt.append({
+                        "thong": s_bt,
+                        "vi_tri_1": labels[i],
+                        "vi_tri_2": labels[j],
+                        "du_bao": pred,
+                        "trace": trace,
+                    })
+
+                # Song thủ streak
+                if i < j:
+                    s_st = 0
+                    t = n_days - 2
+                    while t >= 0 and len(all_digits[t]) > max(i, j):
+                        c1 = all_digits[t][i] + all_digits[t][j]
+                        c2 = all_digits[t][j] + all_digits[t][i]
+                        if c1 in day_sets[t + 1] or c2 in day_sets[t + 1]:
+                            s_st += 1
+                            t -= 1
+                        else:
+                            break
+                    if s_st >= 6:
+                        p1 = all_digits[n_days - 1][i] + all_digits[n_days - 1][j]
+                        p2 = all_digits[n_days - 1][j] + all_digits[n_days - 1][i]
+                        # Count Bạch thủ streaks for both directions (i->j and j->i)
+                        bt_1 = 0
+                        t1 = n_days - 2
+                        while t1 >= 0 and len(all_digits[t1]) > max(i, j):
+                            if (all_digits[t1][i] + all_digits[t1][j]) in day_sets[t1 + 1]:
+                                bt_1 += 1
+                                t1 -= 1
+                            else:
+                                break
+                        bt_2 = 0
+                        t2 = n_days - 2
+                        while t2 >= 0 and len(all_digits[t2]) > max(i, j):
+                            if (all_digits[t2][j] + all_digits[t2][i]) in day_sets[t2 + 1]:
+                                bt_2 += 1
+                                t2 -= 1
+                            else:
+                                break
+                        trace_start = max(0, min(n_days - 1 - s_st, n_days - 31))
+                        trace = []
+                        for k in range(n_days - 2, trace_start - 1, -1):
+                            if len(all_digits[k]) <= max(i, j):
+                                continue
+                            c1 = all_digits[k][i] + all_digits[k][j]
+                            c2 = all_digits[k][j] + all_digits[k][i]
+                            trace.append({
+                                "ngay_soi": short_date(chrono[k]["ngay"]),
+                                "so_ghep": f"{c1}-{c2}",
+                                "ngay_ve": short_date(chrono[k + 1]["ngay"]),
+                                "ve_so": format_hits([c1, c2], day_counters[k + 1]),
+                            })
+                        active_st.append({
+                            "thong": s_st,
+                            "vi_tri_1": labels[i],
+                            "vi_tri_2": labels[j],
+                            "du_bao": f"{p1} - {p2}",
+                            "bt_1": bt_1,
+                            "bt_2": bt_2,
+                            "bt_info": f"{p1}: {bt_1}n | {p2}: {bt_2}n",
+                            "trace": trace,
+                        })
+
+    active_bt.sort(key=lambda x: x["thong"], reverse=True)
+    active_st.sort(key=lambda x: x["thong"], reverse=True)
+
+    # Cầu đối xứng (49 cầu theo quy luật 1 giải & giải 7)
+    sym_by_day = [extract_symmetric_groups(r) for r in chrono]
+    bridges_sym = []
+    if n_days >= 2 and sym_by_day[-1]:
+        sym_maps = [{name: (pair, raw) for name, pair, raw in day_list} for day_list in sym_by_day]
+        for name, latest_pair, latest_raw in sym_by_day[-1]:
+            # Current Song Thủ streak
+            s_sym = 0
+            t = n_days - 2
+            while t >= 0 and name in sym_maps[t]:
+                pair, _ = sym_maps[t][name]
+                if pair[0] in day_sets[t + 1] or pair[1] in day_sets[t + 1]:
+                    s_sym += 1
+                    t -= 1
+                else:
+                    break
+            # Current Bạch Thủ streaks (thuận pair[0] & đảo pair[1])
+            bt_1 = 0
+            t1 = n_days - 2
+            while t1 >= 0 and name in sym_maps[t1]:
+                pair, _ = sym_maps[t1][name]
+                if pair[0] in day_sets[t1 + 1]:
+                    bt_1 += 1
+                    t1 -= 1
+                else:
+                    break
+            bt_2 = 0
+            t2 = n_days - 2
+            while t2 >= 0 and name in sym_maps[t2]:
+                pair, _ = sym_maps[t2][name]
+                if pair[1] in day_sets[t2 + 1]:
+                    bt_2 += 1
+                    t2 -= 1
+                else:
+                    break
+            # Overall hit rate across 199 days
+            hits = 0
+            total = 0
+            for k in range(n_days - 1):
+                if name in sym_maps[k]:
+                    total += 1
+                    pair, _ = sym_maps[k][name]
+                    if pair[0] in day_sets[k + 1] or pair[1] in day_sets[k + 1]:
+                        hits += 1
+            # Trace full recent 30 days (newest -> oldest)
+            trace_start = max(0, min(n_days - 1 - s_sym, n_days - 31))
+            trace = []
+            for k in range(n_days - 2, trace_start - 1, -1):
+                if name in sym_maps[k]:
+                    pair, raw = sym_maps[k][name]
+                    trace.append({
+                        "ngay_soi": short_date(chrono[k]["ngay"]),
+                        "tu_so": raw,
+                        "so_ghep": f"{pair[0]}-{pair[1]}",
+                        "ngay_ve": short_date(chrono[k + 1]["ngay"]),
+                        "ve_so": format_hits(pair, day_counters[k + 1]),
+                    })
+            bridges_sym.append({
+                "ten_cau": name,
+                "thong": s_sym,
+                "tu_so": latest_raw,
+                "du_bao": f"{latest_pair[0]} - {latest_pair[1]}",
+                "bt_1": bt_1,
+                "bt_2": bt_2,
+                "bt_info": f"{latest_pair[0]}: {bt_1}n | {latest_pair[1]}: {bt_2}n",
+                "hits": hits,
+                "total": total,
+                "ty_le": round(hits / max(1, total) * 100, 1),
+                "trace": trace,
+            })
+        bridges_sym.sort(key=lambda x: (x["thong"], x["ty_le"]), reverse=True)
+
+    return {
+        "top_de": [{"so": k, "so_lan": v} for k, v in db_2_counter.most_common(10)],
+        "top_loto": [{"so": k, "so_lan": v} for k, v in loto_counter.most_common(10)],
+        "top_gan": [{"so": x["so"], "ngay_chua_ve": x["gan_hien_tai"]} for x in top_gan],
+        "dau_de": [{"so": str(d), "so_lan": dau_counter.get(str(d), 0)} for d in range(10)],
+        "duoi_de": [{"so": str(d), "so_lan": duoi_counter.get(str(d), 0)} for d in range(10)],
+        "number_table": number_table,
+        "pascal": pascal_data,
+        "bridges_bt": active_bt[:20],
+        "bridges_st": active_st[:20],
+        "bridges_sym": bridges_sym,
+    }
+
+
+def load_data():
+    with DATA_LOCK:
+        records = []
+        meta = {}
+        if os.path.exists(JSON_PATH):
+            with open(JSON_PATH, "r", encoding="utf-8") as f:
+                records = json.load(f)
+        if os.path.exists(META_PATH):
+            with open(META_PATH, "r", encoding="utf-8") as f:
+                meta = json.load(f)
+    return records, meta
+
+
+def auto_update_loop():
+    checked_slots = set()
+    while True:
+        try:
+            now = datetime.datetime.now()
+            slot_key = now.strftime("%Y-%m-%d %H:%M")
+            hm = (now.hour, now.minute)
+            if hm in ((18, 35), (18, 45), (19, 5)) and slot_key not in checked_slots:
+                checked_slots.add(slot_key)
+                fetch_and_update_200_days()
+        except Exception as e:
+            print(f"[AutoUpdate] Lỗi: {e}")
+        time.sleep(30)
+
+
+class XSMBHandler(SimpleHTTPRequestHandler):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=STATIC_DIR, **kwargs)
+
+    def send_json(self, code, payload):
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        parsed = urlparse(self.path)
+        if parsed.path == "/api/results":
+            records, meta = load_data()
+            if not records:
+                try:
+                    meta = fetch_and_update_200_days()
+                    records, meta = load_data()
+                except Exception as e:
+                    self.send_json(500, {"error": str(e)})
+                    return
+            stats = compute_stats_and_bridges(records)
+            self.send_json(200, {"meta": meta, "stats": stats, "records": records})
+            return
+
+        if parsed.path == "/api/export.csv":
+            if not os.path.exists(CSV_PATH):
+                self.send_error(404, "CSV not found")
+                return
+            with open(CSV_PATH, "rb") as f:
+                data = f.read()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/csv; charset=utf-8")
+            self.send_header("Content-Disposition", 'attachment; filename="xsmb_200_ngay.csv"')
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+
+        super().do_GET()
+
+    def do_POST(self):
+        parsed = urlparse(self.path)
+        if parsed.path == "/api/update":
+            try:
+                meta = fetch_and_update_200_days()
+                records, _ = load_data()
+                stats = compute_stats_and_bridges(records)
+                self.send_json(200, {"ok": True, "meta": meta, "stats": stats, "records": records})
+            except Exception as e:
+                self.send_json(500, {"ok": False, "error": str(e)})
+            return
+        self.send_error(404, "Not found")
+
+
+def main():
+    if not os.path.exists(JSON_PATH):
+        try:
+            fetch_and_update_200_days()
+        except Exception as e:
+            print("Initial fetch warning:", e)
+
+    t = threading.Thread(target=auto_update_loop, daemon=True)
+    t.start()
+
+    port = int(os.environ.get("XSMB_PORT", "8765"))
+    server = ThreadingHTTPServer(("127.0.0.1", port), XSMBHandler)
+    print(f"XSMB 200 Ngay Web App dang chay tai: http://127.0.0.1:{port}")
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()
