@@ -1229,20 +1229,32 @@
       if (rowEl) rowEl.classList.add('selected-row');
     }
 
-    function showSymTrace(idx, rowEl, shouldScroll = false) {
-      markSelected('tbodyBridgeSym', rowEl);
-      const b = filteredSym[idx];
-      if (!b) return;
-      const rows = (b.trace || []).map(t => `
-        <tr>
+    function renderBridgeTraceRows(trace, thong, includeTuSo) {
+      let sepShown = false;
+      return (trace || []).map((t, idx) => {
+        const isAfterBreak = idx >= thong;
+        let sepRow = '';
+        if (!sepShown && t.ve_so === 'Gãy') {
+          sepShown = true;
+          sepRow = `<tr><td colspan="6" style="background:rgba(248,113,113,0.12); color:var(--danger); font-size:0.76rem; font-weight:700; text-align:center; padding:6px;">⛔ Gãy ngày ${t.ngay_ve} — Hủy chuỗi cũ, chỉ tính ${thong} ngày thông liên tiếp phía trên</td></tr>`;
+        }
+        const rowStyle = isAfterBreak ? 'opacity:0.45;' : '';
+        return sepRow + `<tr style="${rowStyle}">
           <td>${t.ngay_ve}</td>
           <td>${t.ve_so === 'Gãy' ? '<span class="badge-miss">Gãy</span>' : `<span class="badge-hit">${t.ve_so}</span>`}</td>
           <td>${t.ve_bt === 'Gãy' ? '<span class="badge-miss">Gãy</span>' : `<span class="badge-lon">${t.ve_bt}</span>`}</td>
           <td><strong>${t.so_ghep}</strong></td>
           <td><strong style="color:var(--gold);">${t.bach_thu || '--'}</strong></td>
-          <td>${t.ngay_soi}<div style="color:var(--muted); font-size:0.72rem;">${t.tu_so}</div></td>
-        </tr>
-      `).join('');
+          <td>${t.ngay_soi}${includeTuSo ? `<div style="color:var(--muted); font-size:0.72rem;">${t.tu_so}</div>` : ''}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function showSymTrace(idx, rowEl, shouldScroll = false) {
+      markSelected('tbodyBridgeSym', rowEl);
+      const b = filteredSym[idx];
+      if (!b) return;
+      const rows = renderBridgeTraceRows(b.trace, b.thong, true);
       const el = document.getElementById('traceSym');
       el.innerHTML = `
         <div class="card-title" style="color:var(--gold); margin-bottom:6px;">
@@ -1322,16 +1334,7 @@
       markSelected('tbodyBridgeST', rowEl);
       const b = sortedST[idx];
       if (!b) return;
-      const rows = (b.trace || []).map(t => `
-        <tr>
-          <td>${t.ngay_ve}</td>
-          <td>${t.ve_so === 'Gãy' ? '<span class="badge-miss">Gãy</span>' : `<span class="badge-hit">${t.ve_so}</span>`}</td>
-          <td>${t.ve_bt === 'Gãy' ? '<span class="badge-miss">Gãy</span>' : `<span class="badge-lon">${t.ve_bt}</span>`}</td>
-          <td><strong>${t.so_ghep}</strong></td>
-          <td><strong style="color:var(--gold);">${t.bach_thu || '--'}</strong></td>
-          <td>${t.ngay_soi}</td>
-        </tr>
-      `).join('');
+      const rows = renderBridgeTraceRows(b.trace, b.thong, false);
       const el = document.getElementById('traceST');
       el.innerHTML = `
         <div class="card-title" style="color:var(--gold); margin-bottom:6px;">
