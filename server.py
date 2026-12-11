@@ -293,6 +293,69 @@ def compute_stats_and_bridges(records):
             })
     pascal_recent.reverse()
 
+    # Pascal 3-day frame (Khung 3 ngày) analysis
+    k3n_total = max(0, n_days - 3)
+    k3n_st_n1 = k3n_st_n2 = k3n_st_n3 = k3n_st_miss = 0
+    k3n_bt_hits = 0
+    k3n_recent = []
+
+    for i in range(n_days - 1):
+        r0 = chrono[i]
+        db0 = r0["prizes"]["ĐB"][0]
+        g10 = r0["prizes"]["G1"][0]
+        ab, _ = pascal_steps(db0, g10)
+        ba = ab[::-1]
+        pair = [ab, ba]
+
+        # Check days 1, 2, 3
+        d_hits = []
+        d_bt = []
+        for offset in (1, 2, 3):
+            if i + offset < n_days:
+                d_hits.append(format_hits(pair, day_counters[i + offset]))
+                d_bt.append(ab in day_sets[i + offset])
+            else:
+                d_hits.append("Chờ")
+                d_bt.append(False)
+
+        # Complete frame stats (only when all 3 days exist)
+        if i + 3 < n_days:
+            if d_hits[0] != "Gãy":
+                k3n_st_n1 += 1
+            elif d_hits[1] != "Gãy":
+                k3n_st_n2 += 1
+            elif d_hits[2] != "Gãy":
+                k3n_st_n3 += 1
+            else:
+                k3n_st_miss += 1
+            if any(d_bt):
+                k3n_bt_hits += 1
+
+        if i >= n_days - 21:
+            if d_hits[0] != "Gãy" and d_hits[0] != "Chờ":
+                status = f"Ăn N1 ({d_hits[0]})"
+            elif d_hits[1] != "Gãy" and d_hits[1] != "Chờ":
+                status = f"Ăn N2 ({d_hits[1]})"
+            elif d_hits[2] != "Gãy" and d_hits[2] != "Chờ":
+                status = f"Ăn N3 ({d_hits[2]})"
+            elif "Chờ" in d_hits:
+                status = "Đang nuôi"
+            else:
+                status = "Gãy khung"
+
+            k3n_recent.append({
+                "ngay_tinh": short_date(r0["ngay"]),
+                "db_g1": f"{db0}+{g10}",
+                "cap": f"{ab}-{ba}",
+                "n1": f"{short_date(chrono[i+1]['ngay'])}: {d_hits[0]}" if i + 1 < n_days else "--",
+                "n2": f"{short_date(chrono[i+2]['ngay'])}: {d_hits[1]}" if i + 2 < n_days else "--",
+                "n3": f"{short_date(chrono[i+3]['ngay'])}: {d_hits[2]}" if i + 3 < n_days else "--",
+                "ket_qua": status,
+            })
+    k3n_recent.reverse()
+
+    k3n_st_hits = k3n_st_n1 + k3n_st_n2 + k3n_st_n3
+
     latest_db = chrono[-1]["prizes"]["ĐB"][0]
     latest_g1 = chrono[-1]["prizes"]["G1"][0]
     latest_ab, latest_steps = pascal_steps(latest_db, latest_g1)
@@ -309,6 +372,18 @@ def compute_stats_and_bridges(records):
         "st_hits": st_hits,
         "total_tests": max(0, n_days - 1),
         "recent": pascal_recent,
+        "k3n": {
+            "total": k3n_total,
+            "st_hits": k3n_st_hits,
+            "st_rate": round(k3n_st_hits / max(1, k3n_total) * 100, 2),
+            "n1": k3n_st_n1,
+            "n2": k3n_st_n2,
+            "n3": k3n_st_n3,
+            "miss": k3n_st_miss,
+            "bt_hits": k3n_bt_hits,
+            "bt_rate": round(k3n_bt_hits / max(1, k3n_total) * 100, 2),
+            "recent": k3n_recent,
+        },
     }
 
     # Position bridges (107 positions)

@@ -560,11 +560,12 @@
             <div id="pascalSummary" style="margin-top:12px; font-size:0.88rem;">--</div>
           </div>
           <div class="card">
-            <div class="card-title">Lịch sử 15 kỳ gần nhất</div>
+            <div class="card-title">Thống kê Cầu Pascal Khung 3 Ngày (K3N)</div>
+            <div id="pascalK3NSummary" class="chip-list" style="margin-bottom:10px;"></div>
             <div class="table-wrap" style="max-height:420px;">
               <table>
                 <thead>
-                  <tr><th>Ngày tính</th><th>ĐB + G1</th><th>Cặp Pascal</th><th>Kết quả</th></tr>
+                  <tr><th>Soi</th><th>Cặp</th><th>N1</th><th>N2</th><th>N3</th><th>Khung 3N</th></tr>
                 </thead>
                 <tbody id="tbodyPascal"></tbody>
               </table>
@@ -772,13 +773,26 @@
         document.getElementById('pascalSummary').innerHTML =
           `Backtest ${p.total_tests} kỳ: Bạch thủ <strong>${p.bt_hits}/${p.total_tests} (${p.bt_rate}%)</strong> • Song thủ <strong>${p.st_hits}/${p.total_tests} (${p.st_rate}%)</strong>`;
       }
-      document.getElementById('tbodyPascal').innerHTML = (p.recent || []).map(r => {
-        const cls = r.ket_qua.includes('Bạch') ? 'badge-hit' : (r.ket_qua.includes('Lộn') ? 'badge-lon' : 'badge-miss');
+      const k3 = p.k3n || {};
+      if (k3.total) {
+        document.getElementById('pascalK3NSummary').innerHTML = `
+          <span class="chip">K3N Song thủ: <strong>${k3.st_hits}/${k3.total} (${k3.st_rate}%)</strong></span>
+          <span class="chip">Ăn N1: <strong>${k3.n1}</strong></span>
+          <span class="chip">Ăn N2: <strong>${k3.n2}</strong></span>
+          <span class="chip">Ăn N3: <strong>${k3.n3}</strong></span>
+          <span class="chip">Gãy: <strong style="color:var(--danger);">${k3.miss}</strong></span>
+          <span class="chip">K3N Bạch thủ: <strong>${k3.bt_hits}/${k3.total} (${k3.bt_rate}%)</strong></span>
+        `;
+      }
+      document.getElementById('tbodyPascal').innerHTML = (k3.recent || []).map(r => {
+        const cls = r.ket_qua.includes('Ăn') ? 'badge-hit' : (r.ket_qua.includes('Đang') ? 'badge-lon' : 'badge-miss');
         return `<tr>
           <td>${r.ngay_tinh}</td>
-          <td>${r.db_g1}</td>
-          <td><strong>${r.cap}</strong></td>
-          <td>${r.ngay_kq}: <span class="${cls}">${r.ket_qua}</span></td>
+          <td><strong style="color:var(--gold);">${r.cap}</strong></td>
+          <td>${r.n1}</td>
+          <td>${r.n2}</td>
+          <td>${r.n3}</td>
+          <td><span class="${cls}">${r.ket_qua}</span></td>
         </tr>`;
       }).join('');
     }
