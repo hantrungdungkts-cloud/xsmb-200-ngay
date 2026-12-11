@@ -499,6 +499,11 @@
 
       <!-- SUB 4: BAC NHO -->
       <div id="subBacNho" class="sub-pane">
+        <div class="toolbar">
+          <input type="text" id="bnSearchNum" maxlength="2" placeholder="Tra cứu bạc nhớ số (00–99)..." oninput="lookupBacNho()" style="min-width:220px;" />
+          <div id="bnLookupResult" class="search-info" style="color:var(--text);">Nhập 2 chữ số (VD: 51, 30, 78) để xem bạc nhớ 200 ngày</div>
+        </div>
+
         <div class="card" style="margin-bottom:14px;">
           <div class="card-title" id="bnDeTitle">1. Bạc nhớ Lô tô theo Đề</div>
           <div class="quick-stats-grid">
@@ -539,6 +544,16 @@
                 <tbody id="tbodyBnLoto"></tbody>
               </table>
             </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px;">
+          <div class="card-title">4. Top 25 Quy luật Bạc nhớ Lô tô mạnh nhất toàn bảng 200 ngày</div>
+          <div class="table-wrap" style="max-height:46vh;">
+            <table>
+              <thead><tr><th>Lô hôm trước</th><th>Kéo theo lô</th><th>Số lần</th><th>Tỷ lệ</th><th>Kỳ tới</th></tr></thead>
+              <tbody id="tbodyBnGlobal"></tbody>
+            </table>
           </div>
         </div>
       </div>
@@ -624,6 +639,11 @@
 
       <!-- SUB 4: BAC NHO -->
       <div id="subBacNho" class="sub-pane">
+        <div class="toolbar">
+          <input type="text" id="bnSearchNum" maxlength="2" placeholder="Tra cứu bạc nhớ số (00–99)..." oninput="lookupBacNho()" style="min-width:220px;" />
+          <div id="bnLookupResult" class="search-info" style="color:var(--text);">Nhập 2 chữ số (VD: 51, 30, 78) để xem bạc nhớ 200 ngày</div>
+        </div>
+
         <div class="card" style="margin-bottom:14px;">
           <div class="card-title" id="bnDeTitle">1. Bạc nhớ Lô tô theo Đề</div>
           <div class="quick-stats-grid">
@@ -664,6 +684,16 @@
                 <tbody id="tbodyBnLoto"></tbody>
               </table>
             </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px;">
+          <div class="card-title">4. Top 25 Quy luật Bạc nhớ Lô tô mạnh nhất toàn bảng 200 ngày</div>
+          <div class="table-wrap" style="max-height:46vh;">
+            <table>
+              <thead><tr><th>Lô hôm trước</th><th>Kéo theo lô</th><th>Số lần</th><th>Tỷ lệ</th><th>Kỳ tới</th></tr></thead>
+              <tbody id="tbodyBnGlobal"></tbody>
+            </table>
           </div>
         </div>
       </div>
@@ -1035,7 +1065,7 @@
         </tr>
       `).join('');
 
-      document.getElementById('bnLotoTitle').textContent = `3. Bạc nhớ Lô tô đi theo Lô tô (từ các lô ngày ${bn.ngay || '--'})`;
+      document.getElementById('bnLotoTitle').textContent = `3. Bạc nhớ Lô tô đi theo Lô tô (kích hoạt từ kỳ ${bn.ngay || '--'})`;
       document.getElementById('tbodyBnLoto').innerHTML = (bn.loto_theo_loto || []).map(x => `
         <tr>
           <td><strong style="color:var(--sky);">${x.tu_lo}</strong></td>
@@ -1044,6 +1074,37 @@
           <td><span class="badge-hit">${x.ty_le}%</span></td>
         </tr>
       `).join('');
+
+      document.getElementById('tbodyBnGlobal').innerHTML = (bn.global_loto_rules || []).map(x => `
+        <tr>
+          <td><strong style="color:var(--sky);">${x.tu_lo}</strong></td>
+          <td><strong style="color:var(--gold);">${x.keo_theo}</strong></td>
+          <td>${x.so_lan}/${x.tong_lan}</td>
+          <td><span class="badge-hit">${x.ty_le}%</span></td>
+          <td>${x.kich_hoat ? `<span class="badge-lon">Kích hoạt (${bn.ngay})</span>` : `<span class="badge-miss">Chờ</span>`}</td>
+        </tr>
+      `).join('');
+
+      lookupBacNho();
+    }
+
+    function lookupBacNho() {
+      const q = document.getElementById('bnSearchNum').value.trim();
+      const el = document.getElementById('bnLookupResult');
+      const bn = currentStats.bac_nho || {};
+      if (!/^\d{2}$/.test(q)) {
+        el.innerHTML = 'Nhập 2 chữ số (VD: 51, 30, 78) để tra cứu bạc nhớ từ bảng 200 ngày.';
+        return;
+      }
+      const lotoTop = (bn.all_loto_lookup || {})[q] || [];
+      const deInfo = (bn.all_de_lookup || {})[q];
+      const lotoTxt = lotoTop.length
+        ? lotoTop.map(x => `<strong style="color:var(--gold);">${x.so}</strong> (${x.so_lan}/${x.tong}=${x.ty_le}%)`).join(', ')
+        : 'Chưa có dữ liệu';
+      const deTxt = deInfo
+        ? deInfo.top.map(x => `<strong style="color:var(--sky);">${x.so}</strong> (${x.so_lan}/${deInfo.tong}=${x.ty_le}%)`).join(', ')
+        : 'Chưa về ĐB trong 200 ngày';
+      el.innerHTML = `<div><strong>Lô ${q}</strong> kéo theo: ${lotoTxt}</div><div><strong>Đề ${q}</strong> kéo theo: ${deTxt}</div>`;
     }
 
     function renderInsights() {

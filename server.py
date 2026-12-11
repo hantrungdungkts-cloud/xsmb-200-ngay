@@ -817,26 +817,60 @@ def compute_stats_and_bridges(records):
             })
     st_after_de.sort(key=lambda x: (x["so_lan"], x["ty_le"]), reverse=True)
 
-    # 3. Bạc nhớ Lô tô đi theo Lô tô (từ các lô kỳ mới nhất)
-    latest_lotos = sorted(day_sets[-1]) if day_sets else []
+    # 3. Bạc nhớ Lô tô đi theo Lô tô (từ các lô kỳ mới nhất + toàn bảng 200 ngày)
+    latest_lotos_set = day_sets[-1] if day_sets else set()
     loto_follow_list = []
-    for x in latest_lotos:
+    global_loto_rules = []
+    all_loto_lookup = {}
+    for idx_x in range(100):
+        x = f"{idx_x:02d}"
         x_days = 0
         y_counter = Counter()
         for i in range(n_days - 1):
             if x in day_sets[i]:
                 x_days += 1
                 y_counter.update(day_sets[i + 1])
-        if x_days >= 25:
-            for y, cnt in y_counter.most_common(3):
-                loto_follow_list.append({
-                    "tu_lo": x,
-                    "keo_theo": y,
-                    "so_lan": cnt,
-                    "tong_lan": x_days,
-                    "ty_le": round(cnt / x_days * 100, 1),
-                })
+        if x_days > 0:
+            top5 = [
+                {"so": y, "so_lan": cnt, "tong": x_days, "ty_le": round(cnt / x_days * 100, 1)}
+                for y, cnt in y_counter.most_common(5)
+            ]
+            all_loto_lookup[x] = top5
+            if x_days >= 25:
+                for item in top5[:3]:
+                    rule = {
+                        "tu_lo": x,
+                        "keo_theo": item["so"],
+                        "so_lan": item["so_lan"],
+                        "tong_lan": x_days,
+                        "ty_le": item["ty_le"],
+                        "kich_hoat": x in latest_lotos_set,
+                    }
+                    global_loto_rules.append(rule)
+                    if x in latest_lotos_set:
+                        loto_follow_list.append(rule)
+
     loto_follow_list.sort(key=lambda r: (r["ty_le"], r["so_lan"]), reverse=True)
+    global_loto_rules.sort(key=lambda r: (r["ty_le"], r["so_lan"]), reverse=True)
+
+    # Bảng tra cứu Bạc nhớ theo bất kỳ số Đề nào (00-99) trong 200 ngày
+    all_de_lookup = {}
+    for idx_d in range(100):
+        d_str = f"{idx_d:02d}"
+        d_days = 0
+        dy_counter = Counter()
+        for i in range(n_days - 1):
+            if chrono[i]["prizes"]["ĐB"][0][-2:] == d_str:
+                d_days += 1
+                dy_counter.update(day_sets[i + 1])
+        if d_days > 0:
+            all_de_lookup[d_str] = {
+                "tong": d_days,
+                "top": [
+                    {"so": y, "so_lan": cnt, "ty_le": round(cnt / d_days * 100, 1)}
+                    for y, cnt in dy_counter.most_common(6)
+                ],
+            }
 
     bac_nho_data = {
         "ngay": short_date(chrono[-1]["ngay"]),
@@ -861,6 +895,9 @@ def compute_stats_and_bridges(records):
             "recent": de_roi_recent,
         },
         "loto_theo_loto": loto_follow_list[:20],
+        "global_loto_rules": global_loto_rules[:25],
+        "all_loto_lookup": all_loto_lookup,
+        "all_de_lookup": all_de_lookup,
     }
 
     return {
