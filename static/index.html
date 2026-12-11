@@ -1142,7 +1142,7 @@
       document.getElementById('tbodyBridgeSym').innerHTML = filteredSym.map((b, idx) => `
         <tr class="clickable-row" onclick="showSymTrace(${idx}, this, true)">
           <td><strong>${b.ten_cau}</strong><div style="color:var(--muted); font-size:0.74rem;">Từ ${b.tu_so}</div></td>
-          <td>${b.thong > 0 ? `<span class="badge-hit">${b.thong}n</span>` : `<span class="badge-miss">0n</span>`}</td>
+          <td>${b.thong > 0 ? `<span class="badge-hit">${b.thong}n</span>` : `<span class="badge-miss">Gãy (0n)</span>`}</td>
           <td>${(b.bt_1 > 0 || b.bt_2 > 0) ? `<span class="badge-lon">${b.bt_info}</span>` : `<span class="badge-miss">0n</span>`}</td>
           <td><strong style="color:var(--gold);">${b.du_bao}</strong></td>
           <td><span class="badge-hit">${b.next_st_pct || b.ty_le}%</span></td>
@@ -1162,7 +1162,7 @@
       document.getElementById('tbodyBridgeST').innerHTML = sortedST.map((b, idx) => `
         <tr class="clickable-row" onclick="showSTTrace(${idx}, this, true)">
           <td><strong>${b.vi_tri_1} + ${b.vi_tri_2}</strong></td>
-          <td>${b.thong > 0 ? `<span class="badge-hit">${b.thong}n</span>` : `<span class="badge-miss">0n</span>`}</td>
+          <td>${b.thong > 0 ? `<span class="badge-hit">${b.thong}n</span>` : `<span class="badge-miss">Gãy (0n)</span>`}</td>
           <td><span class="badge-lon">${b.bt_info || '--'}</span></td>
           <td><strong style="color:var(--gold);">${b.du_bao}</strong></td>
           <td><span class="badge-hit">ST ${b.next_st_pct || '--'}%</span><div style="color:var(--muted); font-size:0.72rem;">BT ${b.next_bt_pct || '--'}%</div></td>
