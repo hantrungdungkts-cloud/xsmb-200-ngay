@@ -885,7 +885,7 @@
         <input type="text" id="chotDate" placeholder="Ngày chốt (VD: 11/12/2026)" oninput="renderChotSummary()" style="min-width:150px;" />
         <button class="btn-primary" onclick="fillChotFromInsights()">⚡ Lấy gợi ý Nhận Định</button>
         <button class="btn-secondary" onclick="clearChotDraft()">🗑️ Xóa phiếu</button>
-        <div class="search-info">Lưu tự động trên máy • Đổi giá 1đ lô: <input type="number" id="chotLoPrice" value="23" min="1" max="100" style="width:60px; padding:3px 6px;" oninput="renderChotSummary()" />k</div>
+        <div class="search-info">Lưu tự động trên máy • 1đ lô: <input type="number" id="chotLoPrice" value="23" min="1" max="100" style="width:54px; padding:3px 6px;" oninput="renderChotSummary()" />k • Xiên: 50k tính 65k • Đề: 1 ăn 77</div>
       </div>
 
       <div class="quick-stats-grid" style="margin-bottom:14px;">
@@ -924,30 +924,34 @@
 
         <!-- 3. XIÊN QUÂY -->
         <div class="card">
-          <div class="card-title">3. Xiên quây (Tự ghép cặp)</div>
+          <div class="card-title">3. Xiên quây (Tự ghép cặp • 50k tính 65k)</div>
           <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
-            <input type="text" id="inChotQuayNums" placeholder="Dàn số quây (VD: 18 81 48 92)" oninput="renderChotSummary()" style="flex:2; min-width:160px; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:7px; padding:7px 10px;" />
-            <input type="number" id="inChotQuayMoney" value="50" min="1" placeholder="k/cặp" oninput="renderChotSummary()" style="width:82px; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:7px; padding:7px 10px;" />
+            <input type="text" id="inChotQuayNums" placeholder="Dàn số quây (VD: 18 81 48 92)" oninput="previewQuayDraft()" style="flex:2; min-width:140px; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:7px; padding:7px 10px;" />
+            <input type="number" id="inChotQuayMoney" value="50" min="1" placeholder="k/cặp" oninput="previewQuayDraft()" style="width:76px; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:7px; padding:7px 10px;" />
+            <button class="btn-primary" onclick="addChotQuay()">+ Thêm</button>
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:12px; font-size:0.82rem; margin-bottom:8px;">
-            <label><input type="checkbox" id="chkQuay2" checked onchange="renderChotSummary()" /> Quây 2</label>
-            <label><input type="checkbox" id="chkQuay3" onchange="renderChotSummary()" /> Quây 3</label>
-            <label><input type="checkbox" id="chkQuay4" onchange="renderChotSummary()" /> Quây 4</label>
+            <label><input type="checkbox" id="chkQuay2" checked onchange="previewQuayDraft()" /> Quây 2</label>
+            <label><input type="checkbox" id="chkQuay3" onchange="previewQuayDraft()" /> Quây 3</label>
+            <label><input type="checkbox" id="chkQuay4" onchange="previewQuayDraft()" /> Quây 4</label>
           </div>
-          <div id="previewChotQuay" style="font-size:0.82rem; color:var(--muted);">Nhập từ 2 số trở lên để tự động ghép xiên quây.</div>
+          <div id="previewChotQuay" style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;">Nhập từ 2 số trở lên rồi bấm + Thêm.</div>
+          <div id="listChotQuay" style="font-size:0.84rem;"></div>
         </div>
 
         <!-- 4. ĐỀ -->
         <div class="card">
-          <div class="card-title">4. Đề (Bạch thủ / Dàn Đề)</div>
+          <div class="card-title">4. Đề (1 ăn 77)</div>
           <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
-            <input type="text" id="inChotDeNums" placeholder="Số Đề (VD: 51, 15, 05, 50)" oninput="renderChotSummary()" style="flex:2; min-width:150px; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:7px; padding:7px 10px;" />
-            <input type="number" id="inChotDeMoney" value="50" min="1" placeholder="k/con" oninput="renderChotSummary()" style="width:82px; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:7px; padding:7px 10px;" />
+            <input type="text" id="inChotDeNums" placeholder="Số Đề (VD: 51, 15, 05, 50)" oninput="previewDeDraft()" style="flex:2; min-width:140px; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:7px; padding:7px 10px;" />
+            <input type="number" id="inChotDeMoney" value="50" min="1" placeholder="k/con" oninput="previewDeDraft()" style="width:76px; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:7px; padding:7px 10px;" />
+            <button class="btn-primary" onclick="addChotDe()">+ Thêm</button>
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
             <button class="btn-secondary" style="padding:4px 9px; font-size:0.75rem;" onclick="fillDeDanFromInsights()">⚡ Lấy Dàn Đề 10 số</button>
           </div>
-          <div id="previewChotDe" style="font-size:0.82rem; color:var(--muted);"></div>
+          <div id="previewChotDe" style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;"></div>
+          <div id="listChotDe" style="font-size:0.84rem;"></div>
         </div>
       </div>
 
@@ -1864,10 +1868,17 @@
     }
 
     // ======================== TAB 5: CHOT SO ========================
-    const CHOT_DRAFT_KEY = 'xsmb_chot_draft_v1';
+    const CHOT_DRAFT_KEY = 'xsmb_chot_draft_v2';
     const CHOT_HISTORY_KEY = 'xsmb_chot_history_v1';
+    const DE_PAYOUT_RATE = 77;
     let chotLoList = [];
     let chotXienList = [];
+    let chotQuayList = [];
+    let chotDeList = [];
+
+    function calcXienBilled(moneyK) {
+      return Math.round((Number(moneyK) || 0) * 65 / 50);
+    }
 
     function parseNums2D(str) {
       const matches = (str || '').match(/\d{2}/g) || [];
@@ -1903,16 +1914,13 @@
           if (saved.date && dateEl) dateEl.value = saved.date;
           chotLoList = Array.isArray(saved.lo) ? saved.lo : [];
           chotXienList = Array.isArray(saved.xien) ? saved.xien : [];
+          chotQuayList = Array.isArray(saved.quay) ? saved.quay : [];
+          chotDeList = Array.isArray(saved.de) ? saved.de : [];
           if (saved.loPrice) document.getElementById('chotLoPrice').value = saved.loPrice;
-          if (saved.quayNums != null) document.getElementById('inChotQuayNums').value = saved.quayNums;
-          if (saved.quayMoney != null) document.getElementById('inChotQuayMoney').value = saved.quayMoney;
-          document.getElementById('chkQuay2').checked = saved.q2 !== false;
-          document.getElementById('chkQuay3').checked = !!saved.q3;
-          document.getElementById('chkQuay4').checked = !!saved.q4;
-          if (saved.deNums != null) document.getElementById('inChotDeNums').value = saved.deNums;
-          if (saved.deMoney != null) document.getElementById('inChotDeMoney').value = saved.deMoney;
         }
       } catch (_) {}
+      previewQuayDraft();
+      previewDeDraft();
       renderChotLists();
       renderChotSummary();
       renderChotHistory();
@@ -1925,13 +1933,8 @@
           loPrice: Number(document.getElementById('chotLoPrice').value) || 23,
           lo: chotLoList,
           xien: chotXienList,
-          quayNums: document.getElementById('inChotQuayNums').value,
-          quayMoney: Number(document.getElementById('inChotQuayMoney').value) || 0,
-          q2: document.getElementById('chkQuay2').checked,
-          q3: document.getElementById('chkQuay3').checked,
-          q4: document.getElementById('chkQuay4').checked,
-          deNums: document.getElementById('inChotDeNums').value,
-          deMoney: Number(document.getElementById('inChotDeMoney').value) || 0
+          quay: chotQuayList,
+          de: chotDeList
         }));
       } catch (_) {}
     }
@@ -1972,6 +1975,81 @@
       renderChotSummary();
     }
 
+    function getQuayDraft() {
+      const pool = parseNums2D(document.getElementById('inChotQuayNums').value);
+      const combos = [];
+      if (pool.length >= 2 && document.getElementById('chkQuay2').checked) combos.push(...combineK(pool, 2));
+      if (pool.length >= 3 && document.getElementById('chkQuay3').checked) combos.push(...combineK(pool, 3));
+      if (pool.length >= 4 && document.getElementById('chkQuay4').checked) combos.push(...combineK(pool, 4));
+      return { pool, combos };
+    }
+
+    function previewQuayDraft() {
+      const { pool, combos } = getQuayDraft();
+      const money = Math.max(0, parseInt(document.getElementById('inChotQuayMoney').value, 10) || 0);
+      const qPrev = document.getElementById('previewChotQuay');
+      if (pool.length >= 2 && combos.length > 0) {
+        const raw = combos.length * money;
+        const billed = calcXienBilled(raw);
+        qPrev.innerHTML = `Xem trước: <strong>${combos.length} cặp</strong> × ${money}k = ${raw.toLocaleString('vi-VN')}k (tính <strong style="color:var(--gold);">${billed.toLocaleString('vi-VN')}k</strong>)`;
+      } else {
+        qPrev.textContent = 'Nhập từ 2 số trở lên rồi bấm + Thêm.';
+      }
+    }
+
+    function addChotQuay() {
+      const { pool, combos } = getQuayDraft();
+      const money = Math.max(1, parseInt(document.getElementById('inChotQuayMoney').value, 10) || 50);
+      if (pool.length < 2 || !combos.length) {
+        showToast('Nhập từ 2 số trở lên và chọn ít nhất 1 loại Quây!', true);
+        return;
+      }
+      chotQuayList.push({ pool, combos, money });
+      document.getElementById('inChotQuayNums').value = '';
+      previewQuayDraft();
+      renderChotLists();
+      renderChotSummary();
+    }
+
+    function removeChotQuay(idx) {
+      chotQuayList.splice(idx, 1);
+      renderChotLists();
+      renderChotSummary();
+    }
+
+    function previewDeDraft() {
+      const nums = parseNums2D(document.getElementById('inChotDeNums').value);
+      const money = Math.max(0, parseInt(document.getElementById('inChotDeMoney').value, 10) || 0);
+      const dPrev = document.getElementById('previewChotDe');
+      if (nums.length > 0) {
+        const cost = nums.length * money;
+        const winOne = money * DE_PAYOUT_RATE;
+        dPrev.innerHTML = `Xem trước: <strong>${nums.length} số</strong> × ${money}k = <strong style="color:var(--gold);">${cost.toLocaleString('vi-VN')}k</strong> • Trúng ăn <strong style="color:var(--accent);">${winOne.toLocaleString('vi-VN')}k</strong>`;
+      } else {
+        dPrev.textContent = '';
+      }
+    }
+
+    function addChotDe() {
+      const nums = parseNums2D(document.getElementById('inChotDeNums').value);
+      const money = Math.max(1, parseInt(document.getElementById('inChotDeMoney').value, 10) || 50);
+      if (!nums.length) {
+        showToast('Nhập ít nhất 1 số Đề 2 chữ số (VD: 51, 15)!', true);
+        return;
+      }
+      chotDeList.push({ nums, money });
+      document.getElementById('inChotDeNums').value = '';
+      previewDeDraft();
+      renderChotLists();
+      renderChotSummary();
+    }
+
+    function removeChotDe(idx) {
+      chotDeList.splice(idx, 1);
+      renderChotLists();
+      renderChotSummary();
+    }
+
     function renderChotLists() {
       const pricePerPt = Math.max(1, parseFloat(document.getElementById('chotLoPrice').value) || 23);
       const loEl = document.getElementById('listChotLo');
@@ -1985,21 +2063,33 @@
       }).join('') : '<span style="color:var(--muted);">Chưa thêm số lô nào.</span>';
 
       const xEl = document.getElementById('listChotXien');
-      xEl.innerHTML = chotXienList.length ? chotXienList.map((item, idx) => `
-        <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 0; border-bottom:1px dashed var(--border);">
-          <span><strong>Xiên ${item.type}:</strong> <span style="color:var(--sky);">${item.nums.join(' - ')}</span> × ${item.money.toLocaleString('vi-VN')}k</span>
+      xEl.innerHTML = chotXienList.length ? chotXienList.map((item, idx) => {
+        const billed = calcXienBilled(item.money);
+        return `<div style="display:flex; justify-content:space-between; align-items:center; padding:5px 0; border-bottom:1px dashed var(--border);">
+          <span><strong>Xiên ${item.type}:</strong> <span style="color:var(--sky);">${item.nums.join('-')}</span> × ${item.money}k → tính <strong style="color:var(--gold);">${billed.toLocaleString('vi-VN')}k</strong></span>
           <button class="btn-secondary" style="padding:2px 8px; font-size:0.75rem;" onclick="removeChotXien(${idx})">✕</button>
-        </div>
-      `).join('') : '<span style="color:var(--muted);">Chưa thêm xiên nào.</span>';
-    }
+        </div>`;
+      }).join('') : '<span style="color:var(--muted);">Chưa thêm xiên nào.</span>';
 
-    function getQuayCombos() {
-      const pool = parseNums2D(document.getElementById('inChotQuayNums').value);
-      const combos = [];
-      if (pool.length >= 2 && document.getElementById('chkQuay2').checked) combos.push(...combineK(pool, 2));
-      if (pool.length >= 3 && document.getElementById('chkQuay3').checked) combos.push(...combineK(pool, 3));
-      if (pool.length >= 4 && document.getElementById('chkQuay4').checked) combos.push(...combineK(pool, 4));
-      return { pool, combos };
+      const qEl = document.getElementById('listChotQuay');
+      qEl.innerHTML = chotQuayList.length ? chotQuayList.map((item, idx) => {
+        const raw = item.combos.length * item.money;
+        const billed = calcXienBilled(raw);
+        return `<div style="display:flex; justify-content:space-between; align-items:center; padding:5px 0; border-bottom:1px dashed var(--border);">
+          <span><strong>Quây (${item.pool.join(', ')}):</strong> ${item.combos.length} cặp × ${item.money}k = ${raw.toLocaleString('vi-VN')}k → tính <strong style="color:var(--gold);">${billed.toLocaleString('vi-VN')}k</strong></span>
+          <button class="btn-secondary" style="padding:2px 8px; font-size:0.75rem;" onclick="removeChotQuay(${idx})">✕</button>
+        </div>`;
+      }).join('') : '<span style="color:var(--muted);">Chưa thêm xiên quây nào.</span>';
+
+      const dEl = document.getElementById('listChotDe');
+      dEl.innerHTML = chotDeList.length ? chotDeList.map((item, idx) => {
+        const cost = item.nums.length * item.money;
+        const winOne = item.money * DE_PAYOUT_RATE;
+        return `<div style="display:flex; justify-content:space-between; align-items:center; padding:5px 0; border-bottom:1px dashed var(--border);">
+          <span><strong style="color:var(--danger);">${item.nums.join(', ')}</strong> × ${item.money}k = <strong>${cost.toLocaleString('vi-VN')}k</strong> (ăn ${winOne.toLocaleString('vi-VN')}k)</span>
+          <button class="btn-secondary" style="padding:2px 8px; font-size:0.75rem;" onclick="removeChotDe(${idx})">✕</button>
+        </div>`;
+      }).join('') : '<span style="color:var(--muted);">Chưa thêm số đề nào.</span>';
     }
 
     function renderChotSummary() {
@@ -2024,39 +2114,35 @@
       }
 
       if (chotXienList.length) {
-        lines.push('• XIÊN:');
+        lines.push('• XIÊN (50k tính 65k):');
         chotXienList.forEach(item => {
-          totalCostK += item.money;
-          lines.push(`  - Xiên ${item.type}: ${item.nums.join('-')} x ${item.money.toLocaleString('vi-VN')}k`);
+          const billed = calcXienBilled(item.money);
+          totalCostK += billed;
+          lines.push(`  - Xiên ${item.type}: ${item.nums.join('-')} x ${item.money}k → tính ${billed.toLocaleString('vi-VN')}k`);
         });
       }
 
-      const { pool, combos } = getQuayCombos();
-      const quayMoney = Math.max(0, parseInt(document.getElementById('inChotQuayMoney').value, 10) || 0);
-      const qPrev = document.getElementById('previewChotQuay');
-      if (pool.length >= 2 && combos.length > 0) {
-        const qCost = combos.length * quayMoney;
-        totalCostK += qCost;
-        qPrev.innerHTML = `Dàn <strong>${pool.join(', ')}</strong> → <strong>${combos.length} cặp</strong> × ${quayMoney}k = <strong style="color:var(--gold);">${qCost.toLocaleString('vi-VN')}k</strong><div style="margin-top:4px; color:var(--sky);">${combos.slice(0, 12).map(c => c.join('-')).join(' | ')}${combos.length > 12 ? ` ... (+${combos.length - 12} cặp)` : ''}</div>`;
-        lines.push(`• XIÊN QUÂY (${pool.join(', ')}): ${combos.length} cặp x ${quayMoney}k = ${qCost.toLocaleString('vi-VN')}k`);
-      } else {
-        qPrev.textContent = 'Nhập từ 2 số trở lên để tự động ghép xiên quây.';
+      if (chotQuayList.length) {
+        lines.push('• XIÊN QUÂY (50k tính 65k):');
+        chotQuayList.forEach(item => {
+          const raw = item.combos.length * item.money;
+          const billed = calcXienBilled(raw);
+          totalCostK += billed;
+          lines.push(`  - Quây (${item.pool.join(', ')}): ${item.combos.length} cặp x ${item.money}k = ${raw.toLocaleString('vi-VN')}k → tính ${billed.toLocaleString('vi-VN')}k`);
+        });
       }
 
-      const deNums = parseNums2D(document.getElementById('inChotDeNums').value);
-      const deMoney = Math.max(0, parseInt(document.getElementById('inChotDeMoney').value, 10) || 0);
-      const dPrev = document.getElementById('previewChotDe');
-      if (deNums.length > 0) {
-        const dCost = deNums.length * deMoney;
-        totalCostK += dCost;
-        dPrev.innerHTML = `<strong>${deNums.length} số</strong> × ${deMoney}k = <strong style="color:var(--gold);">${dCost.toLocaleString('vi-VN')}k</strong>`;
-        lines.push(`• ĐỀ (${deNums.length}s): ${deNums.join(', ')} x ${deMoney}k = ${dCost.toLocaleString('vi-VN')}k`);
-      } else {
-        dPrev.textContent = '';
+      if (chotDeList.length) {
+        lines.push(`• ĐỀ (1 ăn ${DE_PAYOUT_RATE}):`);
+        chotDeList.forEach(item => {
+          const dCost = item.nums.length * item.money;
+          totalCostK += dCost;
+          lines.push(`  - ${item.nums.join(', ')} x ${item.money}k = ${dCost.toLocaleString('vi-VN')}k (trúng ăn ${(item.money * DE_PAYOUT_RATE).toLocaleString('vi-VN')}k)`);
+        });
       }
 
       lines.push(`------------------------`);
-      lines.push(`💰 TỔNG VỐN: ${totalCostK.toLocaleString('vi-VN')}k${totalPts ? ` (Lô ${totalPts}đ)` : ''}`);
+      lines.push(`💰 TỔNG TIỀN TÍNH: ${totalCostK.toLocaleString('vi-VN')}k${totalPts ? ` (Lô ${totalPts}đ)` : ''}`);
       document.getElementById('chotSummaryBox').textContent = lines.join('\n');
 
       // Check against actual results if date exists in allRecords
@@ -2078,17 +2164,22 @@
       });
       chotXienList.forEach(item => {
         if (item.nums.every(n => lotoCounts[n] > 0)) {
-          hits.push(`<span class="badge-hit">Xiên ${item.type}: ${item.nums.join('-')}</span>`);
+          hits.push(`<span class="badge-hit">Xiên ${item.type}: ${item.nums.join('-')} (${item.money}k)</span>`);
         }
       });
-      combos.forEach(c => {
-        if (c.every(n => lotoCounts[n] > 0)) {
-          hits.push(`<span class="badge-hit">Quây: ${c.join('-')}</span>`);
+      chotQuayList.forEach(item => {
+        item.combos.forEach(c => {
+          if (c.every(n => lotoCounts[n] > 0)) {
+            hits.push(`<span class="badge-hit">Quây: ${c.join('-')} (${item.money}k)</span>`);
+          }
+        });
+      });
+      chotDeList.forEach(item => {
+        if (item.nums.includes(deHit)) {
+          const winK = item.money * DE_PAYOUT_RATE;
+          hits.push(`<span class="badge-hit">👑 TRÚNG ĐỀ ${deHit} (${item.money}k × ${DE_PAYOUT_RATE} = ${winK.toLocaleString('vi-VN')}k)</span>`);
         }
       });
-      if (deNums.includes(deHit)) {
-        hits.push(`<span class="badge-hit">👑 TRÚNG ĐỀ ${deHit} (${deMoney}k)</span>`);
-      }
       checkEl.innerHTML = hits.length
         ? `<div style="margin-bottom:4px; color:var(--accent); font-weight:700;">✅ Đối chiếu KQ ${rec.ngay} (ĐB ${deHit}):</div><div class="chip-list">${hits.join('')}</div>`
         : `<span style="color:var(--danger);">❌ Đối chiếu KQ ${rec.ngay} (ĐB ${deHit}): Chưa trúng mục nào trong phiếu.</span>`;
@@ -2101,10 +2192,10 @@
       const pool = [...new Set([...bt, ...st])].slice(0, 5);
       if (bt.length) chotLoList = [{ nums: bt, pts: 20 }];
       if (pool.length >= 2) {
-        document.getElementById('inChotQuayNums').value = pool.join(' ');
-        document.getElementById('chkQuay2').checked = true;
+        chotQuayList = [{ pool, combos: combineK(pool, 2), money: 50 }];
       }
-      fillDeDanFromInsights(false);
+      const dan = ((ins.de_insights || {}).dan_de_10 || []);
+      if (dan.length) chotDeList = [{ nums: dan, money: 50 }];
       renderChotLists();
       renderChotSummary();
       showToast('⚡ Đã điền gợi ý từ tab Nhận Định!');
@@ -2114,8 +2205,8 @@
       const dan = ((currentStats.insights || {}).de_insights || {}).dan_de_10 || [];
       if (dan.length) {
         document.getElementById('inChotDeNums').value = dan.join(', ');
-        renderChotSummary();
-        if (toast) showToast('⚡ Đã điền Dàn Đề 10 số!');
+        previewDeDraft();
+        if (toast) showToast('⚡ Đã điền Dàn Đề 10 số — bấm + Thêm để chốt!');
       } else if (toast) {
         showToast('Chưa có dữ liệu Dàn Đề.', true);
       }
@@ -2124,10 +2215,14 @@
     function clearChotDraft() {
       chotLoList = [];
       chotXienList = [];
+      chotQuayList = [];
+      chotDeList = [];
       document.getElementById('inChotLoNums').value = '';
       document.getElementById('inChotXienNums').value = '';
       document.getElementById('inChotQuayNums').value = '';
       document.getElementById('inChotDeNums').value = '';
+      previewQuayDraft();
+      previewDeDraft();
       renderChotLists();
       renderChotSummary();
     }
