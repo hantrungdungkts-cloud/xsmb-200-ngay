@@ -565,7 +565,7 @@
             <div class="table-wrap" style="max-height:420px;">
               <table>
                 <thead>
-                  <tr><th>Soi</th><th>Cặp</th><th>N1</th><th>N2</th><th>N3</th><th>Khung 3N</th></tr>
+                  <tr><th>Soi</th><th>Cặp</th><th>Kết quả Khung 3N</th></tr>
                 </thead>
                 <tbody id="tbodyPascal"></tbody>
               </table>
@@ -789,9 +789,6 @@
         return `<tr>
           <td>${r.ngay_tinh}</td>
           <td><strong style="color:var(--gold);">${r.cap}</strong></td>
-          <td>${r.n1}</td>
-          <td>${r.n2}</td>
-          <td>${r.n3}</td>
           <td><span class="${cls}">${r.ket_qua}</span></td>
         </tr>`;
       }).join('');

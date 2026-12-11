@@ -333,13 +333,14 @@ def compute_stats_and_bridges(records):
 
         if i >= n_days - 21:
             if d_hits[0] != "Gãy" and d_hits[0] != "Chờ":
-                status = f"Ăn N1 ({d_hits[0]})"
+                status = f"Ăn Ngày 1 ({short_date(chrono[i+1]['ngay'])}: {d_hits[0]})"
             elif d_hits[1] != "Gãy" and d_hits[1] != "Chờ":
-                status = f"Ăn N2 ({d_hits[1]})"
+                status = f"Ăn Ngày 2 ({short_date(chrono[i+2]['ngay'])}: {d_hits[1]})"
             elif d_hits[2] != "Gãy" and d_hits[2] != "Chờ":
-                status = f"Ăn N3 ({d_hits[2]})"
+                status = f"Ăn Ngày 3 ({short_date(chrono[i+3]['ngay'])}: {d_hits[2]})"
             elif "Chờ" in d_hits:
-                status = "Đang nuôi"
+                waiting_day = d_hits.index("Chờ") + 1
+                status = f"Đang nuôi (chờ N{waiting_day})"
             else:
                 status = "Gãy khung"
 
@@ -347,9 +348,6 @@ def compute_stats_and_bridges(records):
                 "ngay_tinh": short_date(r0["ngay"]),
                 "db_g1": f"{db0}+{g10}",
                 "cap": f"{ab}-{ba}",
-                "n1": f"{short_date(chrono[i+1]['ngay'])}: {d_hits[0]}" if i + 1 < n_days else "--",
-                "n2": f"{short_date(chrono[i+2]['ngay'])}: {d_hits[1]}" if i + 2 < n_days else "--",
-                "n3": f"{short_date(chrono[i+3]['ngay'])}: {d_hits[2]}" if i + 3 < n_days else "--",
                 "ket_qua": status,
             })
     k3n_recent.reverse()
