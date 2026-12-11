@@ -520,7 +520,7 @@
           <div class="table-wrap" style="max-height:62vh;">
             <table>
               <thead>
-                <tr><th>Cầu / Vị trí</th><th>Thông ST</th><th>Bạch thủ</th><th>Kỳ tới</th></tr>
+                <tr><th>Cầu / Vị trí</th><th>Thông ST</th><th>Bạch thủ</th><th>Kỳ tới</th><th>% Tiếp</th></tr>
               </thead>
               <tbody id="tbodyBridgeSym"></tbody>
             </table>
@@ -542,7 +542,7 @@
           <div class="table-wrap" style="max-height:62vh;">
             <table>
               <thead>
-                <tr><th>Cầu / Vị trí</th><th>Thông ST</th><th>Bạch thủ</th><th>Kỳ tới</th></tr>
+                <tr><th>Cầu / Vị trí</th><th>Thông ST</th><th>Bạch thủ</th><th>Kỳ tới</th><th>% Tiếp</th></tr>
               </thead>
               <tbody id="tbodyBridgeST"></tbody>
             </table>
@@ -770,10 +770,11 @@
       });
       document.getElementById('tbodyBridgeSym').innerHTML = filteredSym.map((b, idx) => `
         <tr class="clickable-row" onclick="showSymTrace(${idx}, this, true)">
-          <td><strong>${b.ten_cau}</strong><div style="color:var(--muted); font-size:0.76rem;">Từ ${b.tu_so} • ${b.ty_le}%</div></td>
-          <td>${b.thong > 0 ? `<span class="badge-hit">${b.thong} ngày</span>` : `<span class="badge-miss">0 ngày</span>`}</td>
+          <td><strong>${b.ten_cau}</strong><div style="color:var(--muted); font-size:0.74rem;">Từ ${b.tu_so}</div></td>
+          <td>${b.thong > 0 ? `<span class="badge-hit">${b.thong}n</span>` : `<span class="badge-miss">0n</span>`}</td>
           <td>${(b.bt_1 > 0 || b.bt_2 > 0) ? `<span class="badge-lon">${b.bt_info}</span>` : `<span class="badge-miss">0n</span>`}</td>
           <td><strong style="color:var(--gold);">${b.du_bao}</strong></td>
+          <td><span class="badge-hit">${b.next_st_pct || b.ty_le}%</span></td>
         </tr>
       `).join('');
       if (filteredSym.length > 0) showSymTrace(0, document.querySelector('#tbodyBridgeSym tr'), false);
@@ -790,9 +791,10 @@
       document.getElementById('tbodyBridgeST').innerHTML = sortedST.map((b, idx) => `
         <tr class="clickable-row" onclick="showSTTrace(${idx}, this, true)">
           <td><strong>${b.vi_tri_1} + ${b.vi_tri_2}</strong></td>
-          <td>${b.thong > 0 ? `<span class="badge-hit">${b.thong} ngày</span>` : `<span class="badge-miss">0 ngày</span>`}</td>
+          <td>${b.thong > 0 ? `<span class="badge-hit">${b.thong}n</span>` : `<span class="badge-miss">0n</span>`}</td>
           <td><span class="badge-lon">${b.bt_info || '--'}</span></td>
           <td><strong style="color:var(--gold);">${b.du_bao}</strong></td>
+          <td><span class="badge-hit">ST ${b.next_st_pct || '--'}%</span><div style="color:var(--muted); font-size:0.72rem;">BT ${b.next_bt_pct || '--'}%</div></td>
         </tr>
       `).join('');
       if (sortedST.length > 0) showSTTrace(0, document.querySelector('#tbodyBridgeST tr'), false);
@@ -854,8 +856,12 @@
       `).join('');
       const el = document.getElementById('traceSym');
       el.innerHTML = `
-        <div class="card-title" style="color:var(--gold); margin-bottom:8px;">
+        <div class="card-title" style="color:var(--gold); margin-bottom:6px;">
           ${b.ten_cau} • Thông ST: ${b.thong}n • Bạch thủ: ${b.bt_info} • Kỳ tới: ${b.du_bao}
+        </div>
+        <div style="background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:8px 10px; margin-bottom:10px; font-size:0.8rem;">
+          <div><strong>Xác suất chạy tiếp ngày mai (ST): ${b.next_st_pct || b.ty_le}%</strong> — ${b.next_st_detail || ''}</div>
+          <div style="color:var(--muted);">Tỷ lệ ăn riêng của cầu này trong 199 ngày: ${b.hits}/${b.total} (${b.ty_le}%)</div>
         </div>
         <div class="table-wrap" style="max-height:52vh;">
           <table>
@@ -883,8 +889,12 @@
       `).join('');
       const el = document.getElementById('traceST');
       el.innerHTML = `
-        <div class="card-title" style="color:var(--gold); margin-bottom:8px;">
+        <div class="card-title" style="color:var(--gold); margin-bottom:6px;">
           ${b.vi_tri_1} + ${b.vi_tri_2} • Thông ST: ${b.thong}n • Bạch thủ: ${b.bt_info} • Kỳ tới: ${b.du_bao}
+        </div>
+        <div style="background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:8px 10px; margin-bottom:10px; font-size:0.8rem;">
+          <div><strong>Xác suất chạy tiếp ngày mai:</strong> Song thủ <span class="badge-hit">${b.next_st_pct || '--'}%</span> (${b.next_st_detail || ''})</div>
+          <div style="margin-top:4px;">Bạch thủ <span class="badge-lon">${b.next_bt_pct || '--'}%</span> (${b.next_bt_detail || ''})</div>
         </div>
         <div class="table-wrap" style="max-height:52vh;">
           <table>

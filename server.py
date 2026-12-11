@@ -395,47 +395,66 @@ def compute_stats_and_bridges(records):
 
     M = len(labels) if labels else 0
     active_st = []
+    st_streak_hits = Counter()
+    st_streak_total = Counter()
+    bt_streak_hits = Counter()
+    bt_streak_total = Counter()
 
     if M > 0 and n_days >= 2:
         for i in range(M):
             for j in range(i + 1, M):
                 if len(all_digits[n_days - 1]) <= max(i, j):
                     continue
-                s_st = 0
-                t = n_days - 2
-                while t >= 0 and len(all_digits[t]) > max(i, j):
-                    c1 = all_digits[t][i] + all_digits[t][j]
-                    c2 = all_digits[t][j] + all_digits[t][i]
-                    if c1 in day_sets[t + 1] or c2 in day_sets[t + 1]:
-                        s_st += 1
-                        t -= 1
-                    else:
-                        break
+                # Track empirical continuation rates across all 200 days for this pair
+                cur_s = 0
+                cur_b1 = 0
+                cur_b2 = 0
+                pair_st_hits = 0
+                pair_b1_hits = 0
+                pair_b2_hits = 0
+                pair_days = 0
+                for k in range(n_days - 1):
+                    if len(all_digits[k]) <= max(i, j):
+                        cur_s = cur_b1 = cur_b2 = 0
+                        continue
+                    pair_days += 1
+                    c1 = all_digits[k][i] + all_digits[k][j]
+                    c2 = all_digits[k][j] + all_digits[k][i]
+                    h_b1 = c1 in day_sets[k + 1]
+                    h_b2 = c2 in day_sets[k + 1]
+                    h_st = h_b1 or h_b2
+                    if h_st:
+                        pair_st_hits += 1
+                    if h_b1:
+                        pair_b1_hits += 1
+                    if h_b2:
+                        pair_b2_hits += 1
+                    if cur_s >= 5:
+                        st_streak_total[cur_s] += 1
+                        if h_st:
+                            st_streak_hits[cur_s] += 1
+                    if cur_b1 >= 4:
+                        bt_streak_total[cur_b1] += 1
+                        if h_b1:
+                            bt_streak_hits[cur_b1] += 1
+                    if cur_b2 >= 4:
+                        bt_streak_total[cur_b2] += 1
+                        if h_b2:
+                            bt_streak_hits[cur_b2] += 1
+                    cur_s = cur_s + 1 if h_st else 0
+                    cur_b1 = cur_b1 + 1 if h_b1 else 0
+                    cur_b2 = cur_b2 + 1 if h_b2 else 0
 
-                bt_1 = 0
-                t1 = n_days - 2
-                while t1 >= 0 and len(all_digits[t1]) > max(i, j):
-                    if (all_digits[t1][i] + all_digits[t1][j]) in day_sets[t1 + 1]:
-                        bt_1 += 1
-                        t1 -= 1
-                    else:
-                        break
-
-                bt_2 = 0
-                t2 = n_days - 2
-                while t2 >= 0 and len(all_digits[t2]) > max(i, j):
-                    if (all_digits[t2][j] + all_digits[t2][i]) in day_sets[t2 + 1]:
-                        bt_2 += 1
-                        t2 -= 1
-                    else:
-                        break
-
+                s_st = cur_s
+                bt_1 = cur_b1
+                bt_2 = cur_b2
                 bt_max = max(bt_1, bt_2)
                 if s_st >= 6 or bt_max >= 5:
                     p1 = all_digits[n_days - 1][i] + all_digits[n_days - 1][j]
                     p2 = all_digits[n_days - 1][j] + all_digits[n_days - 1][i]
                     bt_dir = 1 if bt_1 >= bt_2 else 2
                     bt_pred = p1 if bt_dir == 1 else p2
+                    bt_199_hits = pair_b1_hits if bt_dir == 1 else pair_b2_hits
                     trace_start = max(0, min(n_days - 1 - max(s_st, bt_max), n_days - 31))
                     trace = []
                     for k in range(n_days - 2, trace_start - 1, -1):
@@ -462,6 +481,11 @@ def compute_stats_and_bridges(records):
                         "bt_1": bt_1,
                         "bt_2": bt_2,
                         "bt_info": f"{p1}: {bt_1}n | {p2}: {bt_2}n",
+                        "st_199_hits": pair_st_hits,
+                        "st_199_total": pair_days,
+                        "st_199_rate": round(pair_st_hits / max(1, pair_days) * 100, 1),
+                        "bt_199_hits": bt_199_hits,
+                        "bt_199_rate": round(bt_199_hits / max(1, pair_days) * 100, 1),
                         "trace": trace,
                     })
 
@@ -473,6 +497,24 @@ def compute_stats_and_bridges(records):
         key = (item["vi_tri_1"], item["vi_tri_2"])
         if key not in seen_keys:
             seen_keys.add(key)
+            s = item["thong"]
+            b = item["bt_max"]
+            st_t = st_streak_total.get(s, 0)
+            st_h = st_streak_hits.get(s, 0)
+            item["next_st_pct"] = round(st_h / st_t * 100, 1) if st_t >= 5 else item["st_199_rate"]
+            item["next_st_detail"] = (
+                f"{st_h}/{st_t} lần thông {s}n chạy tiếp ngày {s+1}"
+                if st_t >= 5
+                else f"Cặp này ăn {item['st_199_hits']}/{item['st_199_total']} ngày (199n)"
+            )
+            bt_t = bt_streak_total.get(b, 0)
+            bt_h = bt_streak_hits.get(b, 0)
+            item["next_bt_pct"] = round(bt_h / bt_t * 100, 1) if bt_t >= 5 else item["bt_199_rate"]
+            item["next_bt_detail"] = (
+                f"{bt_h}/{bt_t} lần thông {b}n chạy tiếp ngày {b+1}"
+                if bt_t >= 5
+                else f"Chiều {item['bt_pred']} ăn {item['bt_199_hits']}/{item['st_199_total']} ngày (199n)"
+            )
             merged_st.append(item)
     merged_st.sort(key=lambda x: (x["thong"], x["bt_max"]), reverse=True)
 
@@ -481,6 +523,21 @@ def compute_stats_and_bridges(records):
     bridges_sym = []
     if n_days >= 2 and sym_by_day[-1]:
         sym_maps = [{name: (pair, raw) for name, pair, raw in day_list} for day_list in sym_by_day]
+        sym_streak_hits = Counter()
+        sym_streak_total = Counter()
+        for name, _, _ in sym_by_day[-1]:
+            cur_s = 0
+            for k in range(n_days - 1):
+                if name in sym_maps[k]:
+                    pair, _ = sym_maps[k][name]
+                    h = pair[0] in day_sets[k + 1] or pair[1] in day_sets[k + 1]
+                    sym_streak_total[cur_s] += 1
+                    if h:
+                        sym_streak_hits[cur_s] += 1
+                    cur_s = cur_s + 1 if h else 0
+                else:
+                    cur_s = 0
+
         for name, latest_pair, latest_raw in sym_by_day[-1]:
             # Current Song Thủ streak
             s_sym = 0
@@ -520,6 +577,15 @@ def compute_stats_and_bridges(records):
                     pair, _ = sym_maps[k][name]
                     if pair[0] in day_sets[k + 1] or pair[1] in day_sets[k + 1]:
                         hits += 1
+            ty_le = round(hits / max(1, total) * 100, 1)
+            st_t = sym_streak_total.get(s_sym, 0)
+            st_h = sym_streak_hits.get(s_sym, 0)
+            next_st_pct = round(st_h / st_t * 100, 1) if st_t >= 10 else ty_le
+            next_st_detail = (
+                f"{st_h}/{st_t} lần cầu ĐX ở mốc {s_sym}n chạy tiếp ngày {s_sym+1}"
+                if st_t >= 10
+                else f"Cầu này ăn {hits}/{total} ngày (199n)"
+            )
             # Trace full recent 30 days (newest -> oldest)
             bt_dir = 0 if bt_1 >= bt_2 else 1
             trace_start = max(0, min(n_days - 1 - max(s_sym, bt_1, bt_2), n_days - 31))
@@ -547,7 +613,9 @@ def compute_stats_and_bridges(records):
                 "bt_info": f"{latest_pair[0]}: {bt_1}n | {latest_pair[1]}: {bt_2}n",
                 "hits": hits,
                 "total": total,
-                "ty_le": round(hits / max(1, total) * 100, 1),
+                "ty_le": ty_le,
+                "next_st_pct": next_st_pct,
+                "next_st_detail": next_st_detail,
                 "trace": trace,
             })
         bridges_sym.sort(key=lambda x: (x["thong"], x["ty_le"]), reverse=True)
