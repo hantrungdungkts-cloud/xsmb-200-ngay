@@ -309,7 +309,7 @@ def compute_soi_cau_de(fallback_records):
                 if h:
                     hits_c += 1
                 cur_c = cur_c + 1 if h else 0
-            if cur_c >= 3:
+            if cur_c >= 1:
                 trace_start = max(0, min(n - 1 - cur_c, n - 21))
                 trace = []
                 for k in range(n - 2, trace_start - 1, -1):
