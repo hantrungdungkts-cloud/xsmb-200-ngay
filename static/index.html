@@ -506,6 +506,7 @@
         <button class="sub-btn" onclick="switchSubTab('subPascal', this)">📐 Cầu Pascal (ĐB + G1)</button>
         <button class="sub-btn" onclick="switchSubTab('subBacNho', this)">🧠 Bạc Nhớ</button>
         <button class="sub-btn" onclick="switchSubTab('subDe', this)">👑 Soi Cầu Đề (600n)</button>
+        <button class="sub-btn" onclick="switchSubTab('subDe10Y', this)">📅 Đề 10 Năm (Tuần/Tháng/Năm)</button>
       </div>
 
       <!-- SUB 1: SYMMETRIC -->
@@ -696,6 +697,80 @@
           <div class="card" id="traceCham">Chọn 1 cầu Chạm ĐB để xem lịch sử.</div>
         </div>
       </div>
+
+      <!-- SUB 6: DE 10 NAM (TUAN / THANG / NAM) -->
+      <div id="subDe10Y" class="sub-pane">
+        <div class="card" style="margin-bottom:14px;">
+          <div class="card-title" id="de10yHeader">Soi Bản Đề 10 Năm (Bảng Tuần • Bảng Tháng • Bảng Năm)</div>
+          <div class="split-layout">
+            <div>
+              <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;">Tỉ lệ % về Chạm ĐB (Tổng hợp Tuần + Tháng + Năm):</div>
+              <div class="table-wrap" style="max-height:38vh;">
+                <table>
+                  <thead><tr><th>Chạm</th><th>% Tuần</th><th>% Tháng</th><th>% Năm</th><th>Tổng hợp</th></tr></thead>
+                  <tbody id="tbodyDe10yCham"></tbody>
+                </table>
+              </div>
+            </div>
+            <div>
+              <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;">Top 10 Bộ Đề tỉ lệ cao nhất (Tổng hợp Tuần + Tháng + Năm):</div>
+              <div class="table-wrap" style="max-height:38vh;">
+                <table>
+                  <thead><tr><th>Bộ</th><th>% Tuần</th><th>% Tháng</th><th>% Năm</th><th>Tổng hợp</th></tr></thead>
+                  <tbody id="tbodyDe10yBo"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="split-layout" style="margin-bottom:14px;">
+          <div class="card">
+            <div class="card-title" id="de10yTuanTitle">1. Bảng Tuần (10 năm)</div>
+            <div id="de10yTuanMeta" style="font-size:0.82rem; margin-bottom:8px;"></div>
+            <div class="chip-list" id="de10yTuanChips" style="margin-bottom:10px;"></div>
+            <div class="table-wrap" style="max-height:30vh;">
+              <table>
+                <thead><tr><th>Ngày</th><th>ĐB</th><th>Bộ</th></tr></thead>
+                <tbody id="tbodyDe10yTuan"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title" id="de10yThangTitle">2. Bảng Tháng (10 năm)</div>
+            <div id="de10yThangMeta" style="font-size:0.82rem; margin-bottom:8px;"></div>
+            <div class="chip-list" id="de10yThangChips" style="margin-bottom:10px;"></div>
+            <div class="table-wrap" style="max-height:30vh;">
+              <table>
+                <thead><tr><th>Ngày</th><th>ĐB</th><th>Bộ</th></tr></thead>
+                <tbody id="tbodyDe10yThang"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="split-layout">
+          <div class="card">
+            <div class="card-title" id="de10yNamTitle">3. Bảng Năm — Cùng ngày qua các năm (2016–2025)</div>
+            <div class="table-wrap" style="max-height:38vh;">
+              <table>
+                <thead><tr><th>Năm</th><th>Ngày</th><th>Thứ</th><th>ĐB</th><th>Bộ</th></tr></thead>
+                <tbody id="tbodyDe10ySameDay"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">4. Tổng hợp ĐB từng năm (2016–2026)</div>
+            <div class="table-wrap" style="max-height:38vh;">
+              <table>
+                <thead><tr><th>Năm</th><th>Kỳ</th><th>Chạm nhiều</th><th>Bộ nhiều</th><th>Đề nhiều</th></tr></thead>
+                <tbody id="tbodyDe10yYearSum"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- TAB 4: INSIGHTS -->
@@ -800,6 +875,7 @@
       renderBridges();
       renderBacNho();
       renderSoiCauDe();
+      renderDe10Nam();
       renderInsights();
     }
 
@@ -997,6 +1073,62 @@
       if (shouldScroll && window.innerWidth <= 1000) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
+    function renderDe10Nam() {
+      const d10 = currentStats.de_10nam || {};
+      if (!d10.total_draws) return;
+      document.getElementById('de10yHeader').textContent =
+        `Soi Bản Đề 10 Năm (${d10.oldest_date} → ${d10.newest_date} • ${d10.total_draws} kỳ) • Dự báo cho: ${d10.target_label}`;
+
+      document.getElementById('tbodyDe10yCham').innerHTML = (d10.cham_combined || []).map(x => `
+        <tr>
+          <td><strong style="color:var(--gold);">Chạm ${x.cham}</strong></td>
+          <td>${x.pct_tuan}%</td>
+          <td>${x.pct_thang}%</td>
+          <td>${x.pct_nam}%</td>
+          <td><span class="badge-hit">${x.pct_tong_hop}%</span></td>
+        </tr>
+      `).join('');
+
+      document.getElementById('tbodyDe10yBo').innerHTML = (d10.bo_combined || []).map(x => `
+        <tr>
+          <td><strong style="color:var(--sky);">Bộ ${x.bo}</strong></td>
+          <td>${x.pct_tuan}%</td>
+          <td>${x.pct_thang}%</td>
+          <td>${x.pct_nam}%</td>
+          <td><span class="badge-lon">${x.pct_tong_hop}%</span></td>
+        </tr>
+      `).join('');
+
+      const bt = d10.bang_tuan || {};
+      document.getElementById('de10yTuanTitle').textContent = `1. Bảng Tuần (${bt.thu || '--'} • ${bt.n || 0} kỳ)`;
+      document.getElementById('de10yTuanMeta').innerHTML =
+        `Tuần trước (${bt.prev_week_date}): ĐB <strong>${bt.prev_week_db}</strong> • Rơi Chạm: <strong>${bt.cham_roi_rate}%</strong> • Rơi Bộ: <strong>${bt.bo_roi_rate}%</strong>`;
+      document.getElementById('de10yTuanChips').innerHTML =
+        (bt.bo_top || []).slice(0, 5).map(x => `<span class="chip">Bộ <strong>${x.bo}</strong> (${x.ty_le}%)</span>`).join('');
+      document.getElementById('tbodyDe10yTuan').innerHTML = (bt.recent || []).map(r => `
+        <tr><td>${r.ngay}</td><td><strong style="color:var(--danger);">${r.db}</strong></td><td>Bộ ${r.bo}</td></tr>
+      `).join('');
+
+      const bm = d10.bang_thang || {};
+      document.getElementById('de10yThangTitle').textContent = `2. Bảng Tháng (Ngày ${bm.day || '--'} • ${bm.n || 0} kỳ)`;
+      document.getElementById('de10yThangMeta').innerHTML =
+        `Tháng trước (${bm.prev_month_date}): ĐB <strong>${bm.prev_month_db}</strong> • Rơi Chạm: <strong>${bm.cham_roi_rate}%</strong> • Rơi Bộ: <strong>${bm.bo_roi_rate}%</strong>`;
+      document.getElementById('de10yThangChips').innerHTML =
+        (bm.bo_top || []).slice(0, 5).map(x => `<span class="chip">Bộ <strong>${x.bo}</strong> (${x.ty_le}%)</span>`).join('');
+      document.getElementById('tbodyDe10yThang').innerHTML = (bm.recent || []).map(r => `
+        <tr><td>${r.ngay}</td><td><strong style="color:var(--danger);">${r.db}</strong></td><td>Bộ ${r.bo}</td></tr>
+      `).join('');
+
+      const by = d10.bang_nam || {};
+      document.getElementById('de10yNamTitle').textContent = `3. Bảng Năm — Đúng ngày ${by.mmdd || '--'} (${by.n || 0} năm)`;
+      document.getElementById('tbodyDe10ySameDay').innerHTML = (by.same_date_history || []).map(r => `
+        <tr><td><strong>${r.nam}</strong></td><td>${r.ngay}</td><td>${r.thu}</td><td><strong style="color:var(--gold);">${r.db}</strong></td><td>Bộ ${r.bo}</td></tr>
+      `).join('');
+      document.getElementById('tbodyDe10yYearSum').innerHTML = (by.yearly_summary || []).map(r => `
+        <tr><td><strong>${r.nam}</strong></td><td>${r.so_ky}</td><td>${r.top_cham}</td><td>${r.top_bo}</td><td>${r.top_de}</td></tr>
+      `).join('');
+    }
+
     function showSTTrace(idx, rowEl, shouldScroll = false) {
       markSelected('tbodyBridgeST', rowEl);
       const b = sortedST[idx];
@@ -1028,6 +1160,62 @@
         </div>
       `;
       if (shouldScroll && window.innerWidth <= 1000) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function renderDe10Nam() {
+      const d10 = currentStats.de_10nam || {};
+      if (!d10.total_draws) return;
+      document.getElementById('de10yHeader').textContent =
+        `Soi Bản Đề 10 Năm (${d10.oldest_date} → ${d10.newest_date} • ${d10.total_draws} kỳ) • Dự báo cho: ${d10.target_label}`;
+
+      document.getElementById('tbodyDe10yCham').innerHTML = (d10.cham_combined || []).map(x => `
+        <tr>
+          <td><strong style="color:var(--gold);">Chạm ${x.cham}</strong></td>
+          <td>${x.pct_tuan}%</td>
+          <td>${x.pct_thang}%</td>
+          <td>${x.pct_nam}%</td>
+          <td><span class="badge-hit">${x.pct_tong_hop}%</span></td>
+        </tr>
+      `).join('');
+
+      document.getElementById('tbodyDe10yBo').innerHTML = (d10.bo_combined || []).map(x => `
+        <tr>
+          <td><strong style="color:var(--sky);">Bộ ${x.bo}</strong></td>
+          <td>${x.pct_tuan}%</td>
+          <td>${x.pct_thang}%</td>
+          <td>${x.pct_nam}%</td>
+          <td><span class="badge-lon">${x.pct_tong_hop}%</span></td>
+        </tr>
+      `).join('');
+
+      const bt = d10.bang_tuan || {};
+      document.getElementById('de10yTuanTitle').textContent = `1. Bảng Tuần (${bt.thu || '--'} • ${bt.n || 0} kỳ)`;
+      document.getElementById('de10yTuanMeta').innerHTML =
+        `Tuần trước (${bt.prev_week_date}): ĐB <strong>${bt.prev_week_db}</strong> • Rơi Chạm: <strong>${bt.cham_roi_rate}%</strong> • Rơi Bộ: <strong>${bt.bo_roi_rate}%</strong>`;
+      document.getElementById('de10yTuanChips').innerHTML =
+        (bt.bo_top || []).slice(0, 5).map(x => `<span class="chip">Bộ <strong>${x.bo}</strong> (${x.ty_le}%)</span>`).join('');
+      document.getElementById('tbodyDe10yTuan').innerHTML = (bt.recent || []).map(r => `
+        <tr><td>${r.ngay}</td><td><strong style="color:var(--danger);">${r.db}</strong></td><td>Bộ ${r.bo}</td></tr>
+      `).join('');
+
+      const bm = d10.bang_thang || {};
+      document.getElementById('de10yThangTitle').textContent = `2. Bảng Tháng (Ngày ${bm.day || '--'} • ${bm.n || 0} kỳ)`;
+      document.getElementById('de10yThangMeta').innerHTML =
+        `Tháng trước (${bm.prev_month_date}): ĐB <strong>${bm.prev_month_db}</strong> • Rơi Chạm: <strong>${bm.cham_roi_rate}%</strong> • Rơi Bộ: <strong>${bm.bo_roi_rate}%</strong>`;
+      document.getElementById('de10yThangChips').innerHTML =
+        (bm.bo_top || []).slice(0, 5).map(x => `<span class="chip">Bộ <strong>${x.bo}</strong> (${x.ty_le}%)</span>`).join('');
+      document.getElementById('tbodyDe10yThang').innerHTML = (bm.recent || []).map(r => `
+        <tr><td>${r.ngay}</td><td><strong style="color:var(--danger);">${r.db}</strong></td><td>Bộ ${r.bo}</td></tr>
+      `).join('');
+
+      const by = d10.bang_nam || {};
+      document.getElementById('de10yNamTitle').textContent = `3. Bảng Năm — Đúng ngày ${by.mmdd || '--'} (${by.n || 0} năm)`;
+      document.getElementById('tbodyDe10ySameDay').innerHTML = (by.same_date_history || []).map(r => `
+        <tr><td><strong>${r.nam}</strong></td><td>${r.ngay}</td><td>${r.thu}</td><td><strong style="color:var(--gold);">${r.db}</strong></td><td>Bộ ${r.bo}</td></tr>
+      `).join('');
+      document.getElementById('tbodyDe10yYearSum').innerHTML = (by.yearly_summary || []).map(r => `
+        <tr><td><strong>${r.nam}</strong></td><td>${r.so_ky}</td><td>${r.top_cham}</td><td>${r.top_bo}</td><td>${r.top_de}</td></tr>
+      `).join('');
     }
 
     function renderBacNho() {
@@ -1224,6 +1412,62 @@
       if (shouldScroll && window.innerWidth <= 1000) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
+    function renderDe10Nam() {
+      const d10 = currentStats.de_10nam || {};
+      if (!d10.total_draws) return;
+      document.getElementById('de10yHeader').textContent =
+        `Soi Bản Đề 10 Năm (${d10.oldest_date} → ${d10.newest_date} • ${d10.total_draws} kỳ) • Dự báo cho: ${d10.target_label}`;
+
+      document.getElementById('tbodyDe10yCham').innerHTML = (d10.cham_combined || []).map(x => `
+        <tr>
+          <td><strong style="color:var(--gold);">Chạm ${x.cham}</strong></td>
+          <td>${x.pct_tuan}%</td>
+          <td>${x.pct_thang}%</td>
+          <td>${x.pct_nam}%</td>
+          <td><span class="badge-hit">${x.pct_tong_hop}%</span></td>
+        </tr>
+      `).join('');
+
+      document.getElementById('tbodyDe10yBo').innerHTML = (d10.bo_combined || []).map(x => `
+        <tr>
+          <td><strong style="color:var(--sky);">Bộ ${x.bo}</strong></td>
+          <td>${x.pct_tuan}%</td>
+          <td>${x.pct_thang}%</td>
+          <td>${x.pct_nam}%</td>
+          <td><span class="badge-lon">${x.pct_tong_hop}%</span></td>
+        </tr>
+      `).join('');
+
+      const bt = d10.bang_tuan || {};
+      document.getElementById('de10yTuanTitle').textContent = `1. Bảng Tuần (${bt.thu || '--'} • ${bt.n || 0} kỳ)`;
+      document.getElementById('de10yTuanMeta').innerHTML =
+        `Tuần trước (${bt.prev_week_date}): ĐB <strong>${bt.prev_week_db}</strong> • Rơi Chạm: <strong>${bt.cham_roi_rate}%</strong> • Rơi Bộ: <strong>${bt.bo_roi_rate}%</strong>`;
+      document.getElementById('de10yTuanChips').innerHTML =
+        (bt.bo_top || []).slice(0, 5).map(x => `<span class="chip">Bộ <strong>${x.bo}</strong> (${x.ty_le}%)</span>`).join('');
+      document.getElementById('tbodyDe10yTuan').innerHTML = (bt.recent || []).map(r => `
+        <tr><td>${r.ngay}</td><td><strong style="color:var(--danger);">${r.db}</strong></td><td>Bộ ${r.bo}</td></tr>
+      `).join('');
+
+      const bm = d10.bang_thang || {};
+      document.getElementById('de10yThangTitle').textContent = `2. Bảng Tháng (Ngày ${bm.day || '--'} • ${bm.n || 0} kỳ)`;
+      document.getElementById('de10yThangMeta').innerHTML =
+        `Tháng trước (${bm.prev_month_date}): ĐB <strong>${bm.prev_month_db}</strong> • Rơi Chạm: <strong>${bm.cham_roi_rate}%</strong> • Rơi Bộ: <strong>${bm.bo_roi_rate}%</strong>`;
+      document.getElementById('de10yThangChips').innerHTML =
+        (bm.bo_top || []).slice(0, 5).map(x => `<span class="chip">Bộ <strong>${x.bo}</strong> (${x.ty_le}%)</span>`).join('');
+      document.getElementById('tbodyDe10yThang').innerHTML = (bm.recent || []).map(r => `
+        <tr><td>${r.ngay}</td><td><strong style="color:var(--danger);">${r.db}</strong></td><td>Bộ ${r.bo}</td></tr>
+      `).join('');
+
+      const by = d10.bang_nam || {};
+      document.getElementById('de10yNamTitle').textContent = `3. Bảng Năm — Đúng ngày ${by.mmdd || '--'} (${by.n || 0} năm)`;
+      document.getElementById('tbodyDe10ySameDay').innerHTML = (by.same_date_history || []).map(r => `
+        <tr><td><strong>${r.nam}</strong></td><td>${r.ngay}</td><td>${r.thu}</td><td><strong style="color:var(--gold);">${r.db}</strong></td><td>Bộ ${r.bo}</td></tr>
+      `).join('');
+      document.getElementById('tbodyDe10yYearSum').innerHTML = (by.yearly_summary || []).map(r => `
+        <tr><td><strong>${r.nam}</strong></td><td>${r.so_ky}</td><td>${r.top_cham}</td><td>${r.top_bo}</td><td>${r.top_de}</td></tr>
+      `).join('');
+    }
+
     function showChamTrace(idx, rowEl, shouldScroll = false) {
       markSelected('tbodyBridgeCham', rowEl);
       const b = ((currentStats.soi_cau_de || {}).bridges_cham || [])[idx];
@@ -1249,6 +1493,62 @@
         </div>
       `;
       if (shouldScroll && window.innerWidth <= 1000) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function renderDe10Nam() {
+      const d10 = currentStats.de_10nam || {};
+      if (!d10.total_draws) return;
+      document.getElementById('de10yHeader').textContent =
+        `Soi Bản Đề 10 Năm (${d10.oldest_date} → ${d10.newest_date} • ${d10.total_draws} kỳ) • Dự báo cho: ${d10.target_label}`;
+
+      document.getElementById('tbodyDe10yCham').innerHTML = (d10.cham_combined || []).map(x => `
+        <tr>
+          <td><strong style="color:var(--gold);">Chạm ${x.cham}</strong></td>
+          <td>${x.pct_tuan}%</td>
+          <td>${x.pct_thang}%</td>
+          <td>${x.pct_nam}%</td>
+          <td><span class="badge-hit">${x.pct_tong_hop}%</span></td>
+        </tr>
+      `).join('');
+
+      document.getElementById('tbodyDe10yBo').innerHTML = (d10.bo_combined || []).map(x => `
+        <tr>
+          <td><strong style="color:var(--sky);">Bộ ${x.bo}</strong></td>
+          <td>${x.pct_tuan}%</td>
+          <td>${x.pct_thang}%</td>
+          <td>${x.pct_nam}%</td>
+          <td><span class="badge-lon">${x.pct_tong_hop}%</span></td>
+        </tr>
+      `).join('');
+
+      const bt = d10.bang_tuan || {};
+      document.getElementById('de10yTuanTitle').textContent = `1. Bảng Tuần (${bt.thu || '--'} • ${bt.n || 0} kỳ)`;
+      document.getElementById('de10yTuanMeta').innerHTML =
+        `Tuần trước (${bt.prev_week_date}): ĐB <strong>${bt.prev_week_db}</strong> • Rơi Chạm: <strong>${bt.cham_roi_rate}%</strong> • Rơi Bộ: <strong>${bt.bo_roi_rate}%</strong>`;
+      document.getElementById('de10yTuanChips').innerHTML =
+        (bt.bo_top || []).slice(0, 5).map(x => `<span class="chip">Bộ <strong>${x.bo}</strong> (${x.ty_le}%)</span>`).join('');
+      document.getElementById('tbodyDe10yTuan').innerHTML = (bt.recent || []).map(r => `
+        <tr><td>${r.ngay}</td><td><strong style="color:var(--danger);">${r.db}</strong></td><td>Bộ ${r.bo}</td></tr>
+      `).join('');
+
+      const bm = d10.bang_thang || {};
+      document.getElementById('de10yThangTitle').textContent = `2. Bảng Tháng (Ngày ${bm.day || '--'} • ${bm.n || 0} kỳ)`;
+      document.getElementById('de10yThangMeta').innerHTML =
+        `Tháng trước (${bm.prev_month_date}): ĐB <strong>${bm.prev_month_db}</strong> • Rơi Chạm: <strong>${bm.cham_roi_rate}%</strong> • Rơi Bộ: <strong>${bm.bo_roi_rate}%</strong>`;
+      document.getElementById('de10yThangChips').innerHTML =
+        (bm.bo_top || []).slice(0, 5).map(x => `<span class="chip">Bộ <strong>${x.bo}</strong> (${x.ty_le}%)</span>`).join('');
+      document.getElementById('tbodyDe10yThang').innerHTML = (bm.recent || []).map(r => `
+        <tr><td>${r.ngay}</td><td><strong style="color:var(--danger);">${r.db}</strong></td><td>Bộ ${r.bo}</td></tr>
+      `).join('');
+
+      const by = d10.bang_nam || {};
+      document.getElementById('de10yNamTitle').textContent = `3. Bảng Năm — Đúng ngày ${by.mmdd || '--'} (${by.n || 0} năm)`;
+      document.getElementById('tbodyDe10ySameDay').innerHTML = (by.same_date_history || []).map(r => `
+        <tr><td><strong>${r.nam}</strong></td><td>${r.ngay}</td><td>${r.thu}</td><td><strong style="color:var(--gold);">${r.db}</strong></td><td>Bộ ${r.bo}</td></tr>
+      `).join('');
+      document.getElementById('tbodyDe10yYearSum').innerHTML = (by.yearly_summary || []).map(r => `
+        <tr><td><strong>${r.nam}</strong></td><td>${r.so_ky}</td><td>${r.top_cham}</td><td>${r.top_bo}</td><td>${r.top_de}</td></tr>
+      `).join('');
     }
 
     function resetFilters() {

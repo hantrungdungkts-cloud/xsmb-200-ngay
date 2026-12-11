@@ -18,6 +18,7 @@ DATA_DIR = os.path.join(BASE_DIR, "data")
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 JSON_PATH = os.path.join(DATA_DIR, "xsmb_200_ngay.json")
 JSON_600_PATH = os.path.join(DATA_DIR, "xsmb_600_ngay.json")
+JSON_10Y_PATH = os.path.join(DATA_DIR, "xsmb_de_10nam.json")
 CSV_PATH = os.path.join(DATA_DIR, "xsmb_200_ngay.csv")
 META_PATH = os.path.join(DATA_DIR, "meta.json")
 
@@ -137,6 +138,19 @@ def fetch_and_update_200_days():
         merged_600 = sorted(merged_600_map.values(), key=lambda x: parse_date_key(x["ngay"]), reverse=True)[:600]
         with open(JSON_600_PATH, "w", encoding="utf-8") as f:
             json.dump(merged_600, f, ensure_ascii=False)
+        # Also keep xsmb_de_10nam.json updated with newest ĐB draws
+        if os.path.exists(JSON_10Y_PATH):
+            try:
+                with open(JSON_10Y_PATH, "r", encoding="utf-8") as f:
+                    existing_10y = json.load(f)
+                m10 = {r["ngay"]: r for r in existing_10y}
+                for r in sorted_records:
+                    m10[r["ngay"]] = {"ngay": r["ngay"], "thu": r["thu"], "db": r["prizes"]["ĐB"][0]}
+                merged_10y = sorted(m10.values(), key=lambda x: parse_date_key(x["ngay"]), reverse=True)
+                with open(JSON_10Y_PATH, "w", encoding="utf-8") as f:
+                    json.dump(merged_10y, f, ensure_ascii=False)
+            except Exception:
+                pass
         with open(META_PATH, "w", encoding="utf-8") as f:
             json.dump(meta, f, ensure_ascii=False, indent=2)
         fieldnames = ["stt", "ngay", "thu", "ma_db", "DB", "G1", "G2", "G3", "G4", "G5", "G6", "G7"]
@@ -208,6 +222,220 @@ def extract_symmetric_groups(rec):
             groups.append((name, [c1, c2], raw))
 
     return groups
+
+
+def compute_de_10nam(fallback_records):
+    """Phân tích bản Đề 10 năm theo Bảng Tuần, Bảng Tháng, Bảng Năm và tính tỉ lệ về Đề."""
+    rows = []
+    if os.path.exists(JSON_10Y_PATH):
+        try:
+            with open(JSON_10Y_PATH, "r", encoding="utf-8") as f:
+                rows = json.load(f)
+        except Exception:
+            rows = []
+    if not rows:
+        rows = [{"ngay": r["ngay"], "thu": r["thu"], "db": r["prizes"]["ĐB"][0]} for r in fallback_records]
+
+    chrono = list(reversed(rows))
+    n = len(chrono)
+    if n == 0:
+        return {}
+
+    def get_bo(s2):
+        a0 = min(int(s2[0]), (int(s2[0]) + 5) % 10)
+        b0 = min(int(s2[1]), (int(s2[1]) + 5) % 10)
+        return f"{min(a0, b0)}{max(a0, b0)}"
+
+    WEEKDAYS_VN = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật"]
+    parsed = []
+    by_date_map = {}
+    for r in chrono:
+        d_obj = datetime.datetime.strptime(r["ngay"], "%d/%m/%Y").date()
+        de2 = r["db"][-2:]
+        item = {
+            "date": d_obj,
+            "ngay": r["ngay"],
+            "thu": WEEKDAYS_VN[d_obj.weekday()],
+            "wd": d_obj.weekday(),
+            "day": d_obj.day,
+            "month": d_obj.month,
+            "year": d_obj.year,
+            "db": r["db"],
+            "de2": de2,
+            "bo": get_bo(de2),
+            "tong": str((int(de2[0]) + int(de2[1])) % 10),
+        }
+        parsed.append(item)
+        by_date_map[d_obj] = item
+
+    latest_item = parsed[-1]
+    target_date = latest_item["date"] + datetime.timedelta(days=1)
+    target_wd = target_date.weekday()
+    target_thu = WEEKDAYS_VN[target_wd]
+    target_day = target_date.day
+    target_month = target_date.month
+
+    # 1. BẢNG TUẦN (theo Thứ của ngày mai)
+    week_rows = [x for x in parsed if x["wd"] == target_wd]
+    wn = len(week_rows)
+    w_cham = Counter()
+    w_bo = Counter()
+    w_tong = Counter()
+    w_cham_repeat = 0
+    w_bo_repeat = 0
+    w_repeat_total = 0
+    for x in week_rows:
+        for ch in set(x["de2"]):
+            w_cham[ch] += 1
+        w_bo[x["bo"]] += 1
+        w_tong[x["tong"]] += 1
+        prev_w = by_date_map.get(x["date"] - datetime.timedelta(days=7))
+        if prev_w:
+            w_repeat_total += 1
+            if set(x["de2"]) & set(prev_w["de2"]):
+                w_cham_repeat += 1
+            if x["bo"] == prev_w["bo"]:
+                w_bo_repeat += 1
+
+    prev_week_item = by_date_map.get(target_date - datetime.timedelta(days=7))
+
+    # 2. BẢNG THÁNG (theo Ngày trong tháng của ngày mai)
+    month_rows = [x for x in parsed if x["day"] == target_day]
+    mn = len(month_rows)
+    m_cham = Counter()
+    m_bo = Counter()
+    m_de = Counter()
+    m_cham_repeat = 0
+    m_bo_repeat = 0
+    m_repeat_total = 0
+    for x in month_rows:
+        for ch in set(x["de2"]):
+            m_cham[ch] += 1
+        m_bo[x["bo"]] += 1
+        m_de[x["de2"]] += 1
+        # Previous month same day
+        pm = x["month"] - 1 if x["month"] > 1 else 12
+        py = x["year"] if x["month"] > 1 else x["year"] - 1
+        try:
+            prev_m = by_date_map.get(datetime.date(py, pm, x["day"]))
+        except ValueError:
+            prev_m = None
+        if prev_m:
+            m_repeat_total += 1
+            if set(x["de2"]) & set(prev_m["de2"]):
+                m_cham_repeat += 1
+            if x["bo"] == prev_m["bo"]:
+                m_bo_repeat += 1
+
+    pm_target = target_month - 1 if target_month > 1 else 12
+    py_target = target_date.year if target_month > 1 else target_date.year - 1
+    try:
+        prev_month_item = by_date_map.get(datetime.date(py_target, pm_target, target_day))
+    except ValueError:
+        prev_month_item = None
+
+    # 3. BẢNG NĂM (cùng ngày/tháng qua các năm + tổng hợp từng năm 2016..2026)
+    year_rows = [x for x in parsed if x["day"] == target_day and x["month"] == target_month]
+    yn = len(year_rows)
+    y_cham = Counter()
+    y_bo = Counter()
+    for x in year_rows:
+        for ch in set(x["de2"]):
+            y_cham[ch] += 1
+        y_bo[x["bo"]] += 1
+
+    yearly_summary = []
+    years_present = sorted({x["year"] for x in parsed}, reverse=True)
+    for yr in years_present:
+        y_list = [x for x in parsed if x["year"] == yr]
+        yc = Counter(ch for x in y_list for ch in set(x["de2"]))
+        yb = Counter(x["bo"] for x in y_list)
+        yd = Counter(x["de2"] for x in y_list)
+        top_c = yc.most_common(1)[0] if yc else ("-", 0)
+        top_b = yb.most_common(1)[0] if yb else ("-", 0)
+        top_d = yd.most_common(1)[0] if yd else ("-", 0)
+        yearly_summary.append({
+            "nam": yr,
+            "so_ky": len(y_list),
+            "top_cham": f"Chạm {top_c[0]} ({top_c[1]}n)",
+            "top_bo": f"Bộ {top_b[0]} ({top_b[1]}n)",
+            "top_de": f"{top_d[0]} ({top_d[1]} lần)",
+        })
+
+    # 4. TỔNG HỢP TỈ LỆ % VỀ ĐỀ (Tuần 45% + Tháng 35% + Năm 20%)
+    cham_combined = []
+    for d in range(10):
+        ch = str(d)
+        pw = round(w_cham.get(ch, 0) / max(1, wn) * 100, 1)
+        pm = round(m_cham.get(ch, 0) / max(1, mn) * 100, 1)
+        py = round(y_cham.get(ch, 0) / max(1, yn) * 100, 1) if yn > 0 else pw
+        comb = round(0.45 * pw + 0.35 * pm + 0.20 * py, 1)
+        cham_combined.append({
+            "cham": ch,
+            "pct_tuan": pw,
+            "pct_thang": pm,
+            "pct_nam": py,
+            "pct_tong_hop": comb,
+        })
+    cham_combined.sort(key=lambda x: x["pct_tong_hop"], reverse=True)
+
+    all_15_bo = sorted({get_bo(f"{i:02d}") for i in range(100)})
+    bo_combined = []
+    for bo in all_15_bo:
+        pw = round(w_bo.get(bo, 0) / max(1, wn) * 100, 2)
+        pm = round(m_bo.get(bo, 0) / max(1, mn) * 100, 2)
+        py = round(y_bo.get(bo, 0) / max(1, yn) * 100, 2) if yn > 0 else pw
+        comb = round(0.45 * pw + 0.35 * pm + 0.20 * py, 2)
+        bo_combined.append({
+            "bo": bo,
+            "pct_tuan": pw,
+            "pct_thang": pm,
+            "pct_nam": py,
+            "pct_tong_hop": comb,
+        })
+    bo_combined.sort(key=lambda x: x["pct_tong_hop"], reverse=True)
+
+    return {
+        "total_draws": n,
+        "oldest_date": chrono[0]["ngay"],
+        "newest_date": chrono[-1]["ngay"],
+        "target_label": f"{target_thu}, {target_date.strftime('%d/%m/%Y')}",
+        "bang_tuan": {
+            "thu": target_thu,
+            "n": wn,
+            "prev_week_db": prev_week_item["db"] if prev_week_item else "--",
+            "prev_week_date": prev_week_item["ngay"][:5] if prev_week_item else "--",
+            "cham_roi_rate": round(w_cham_repeat / max(1, w_repeat_total) * 100, 1),
+            "bo_roi_rate": round(w_bo_repeat / max(1, w_repeat_total) * 100, 1),
+            "cham_top": [{"cham": k, "so_lan": v, "ty_le": round(v / max(1, wn) * 100, 1)} for k, v in w_cham.most_common(10)],
+            "bo_top": [{"bo": k, "so_lan": v, "ty_le": round(v / max(1, wn) * 100, 2)} for k, v in w_bo.most_common(8)],
+            "tong_top": [{"tong": k, "so_lan": v, "ty_le": round(v / max(1, wn) * 100, 1)} for k, v in w_tong.most_common(5)],
+            "recent": [{"ngay": x["ngay"], "db": x["db"], "bo": x["bo"]} for x in reversed(week_rows[-8:])],
+        },
+        "bang_thang": {
+            "day": target_day,
+            "n": mn,
+            "prev_month_db": prev_month_item["db"] if prev_month_item else "--",
+            "prev_month_date": prev_month_item["ngay"][:5] if prev_month_item else "--",
+            "cham_roi_rate": round(m_cham_repeat / max(1, m_repeat_total) * 100, 1),
+            "bo_roi_rate": round(m_bo_repeat / max(1, m_repeat_total) * 100, 1),
+            "cham_top": [{"cham": k, "so_lan": v, "ty_le": round(v / max(1, mn) * 100, 1)} for k, v in m_cham.most_common(10)],
+            "bo_top": [{"bo": k, "so_lan": v, "ty_le": round(v / max(1, mn) * 100, 2)} for k, v in m_bo.most_common(8)],
+            "de_top": [{"so": k, "so_lan": v} for k, v in m_de.most_common(6)],
+            "recent": [{"ngay": x["ngay"], "db": x["db"], "bo": x["bo"]} for x in reversed(month_rows[-10:])],
+        },
+        "bang_nam": {
+            "mmdd": target_date.strftime("%d/%m"),
+            "n": yn,
+            "same_date_history": [
+                {"nam": x["year"], "ngay": x["ngay"], "thu": x["thu"], "db": x["db"], "bo": x["bo"]}
+                for x in reversed(year_rows)
+            ],
+            "yearly_summary": yearly_summary,
+        },
+        "cham_combined": cham_combined,
+        "bo_combined": bo_combined[:10],
+    }
 
 
 def compute_soi_cau_de(fallback_records):
@@ -1163,8 +1391,9 @@ def compute_stats_and_bridges(records):
         "all_de_lookup": all_de_lookup,
     }
 
-    # Soi Cầu Đề 600 ngày
+    # Soi Cầu Đề 600 ngày + Đề 10 năm (Tuần/Tháng/Năm)
     soi_cau_de_data = compute_soi_cau_de(records)
+    de_10nam_data = compute_de_10nam(records)
 
     return {
         "top_de": [{"so": k, "so_lan": v} for k, v in db_2_counter.most_common(10)],
@@ -1179,6 +1408,7 @@ def compute_stats_and_bridges(records):
         "insights": insights_data,
         "bac_nho": bac_nho_data,
         "soi_cau_de": soi_cau_de_data,
+        "de_10nam": de_10nam_data,
     }
 
 
