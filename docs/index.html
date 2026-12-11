@@ -885,7 +885,7 @@
         <input type="text" id="chotDate" placeholder="Ngày chốt (VD: 11/12/2026)" oninput="renderChotSummary()" style="min-width:150px;" />
         <button class="btn-primary" onclick="fillChotFromInsights()">⚡ Lấy gợi ý Nhận Định</button>
         <button class="btn-secondary" onclick="clearChotDraft()">🗑️ Xóa phiếu</button>
-        <div class="search-info">Lưu tự động trên máy • 1đ lô: <input type="number" id="chotLoPrice" value="23" min="1" max="100" style="width:54px; padding:3px 6px;" oninput="renderChotSummary()" />k • Xiên: 50k tính 65k • Đề: 1 ăn 77</div>
+        <div class="search-info">Lưu tự động trên máy • 1đ lô: <input type="number" id="chotLoPrice" value="22.5" step="0.5" min="1" max="100" style="width:60px; padding:3px 6px;" oninput="renderChotSummary()" />k • Xiên: 50k tính 65k • Đề: 1 ăn 77</div>
       </div>
 
       <div class="quick-stats-grid" style="margin-bottom:14px;">
@@ -1916,7 +1916,7 @@
           chotXienList = Array.isArray(saved.xien) ? saved.xien : [];
           chotQuayList = Array.isArray(saved.quay) ? saved.quay : [];
           chotDeList = Array.isArray(saved.de) ? saved.de : [];
-          if (saved.loPrice) document.getElementById('chotLoPrice').value = saved.loPrice;
+          if (saved.loPrice && saved.loPrice !== 23) document.getElementById('chotLoPrice').value = saved.loPrice;
         }
       } catch (_) {}
       previewQuayDraft();
@@ -1930,7 +1930,7 @@
       try {
         localStorage.setItem(CHOT_DRAFT_KEY, JSON.stringify({
           date: document.getElementById('chotDate').value.trim(),
-          loPrice: Number(document.getElementById('chotLoPrice').value) || 23,
+          loPrice: Number(document.getElementById('chotLoPrice').value) || 22.5,
           lo: chotLoList,
           xien: chotXienList,
           quay: chotQuayList,
@@ -2051,11 +2051,11 @@
     }
 
     function renderChotLists() {
-      const pricePerPt = Math.max(1, parseFloat(document.getElementById('chotLoPrice').value) || 23);
+      const pricePerPt = Math.max(1, parseFloat(document.getElementById('chotLoPrice').value) || 22.5);
       const loEl = document.getElementById('listChotLo');
       loEl.innerHTML = chotLoList.length ? chotLoList.map((item, idx) => {
         const totalPts = item.nums.length * item.pts;
-        const costK = Math.round(totalPts * pricePerPt);
+        const costK = Math.round(totalPts * pricePerPt * 10) / 10;
         return `<div style="display:flex; justify-content:space-between; align-items:center; padding:5px 0; border-bottom:1px dashed var(--border);">
           <span><strong style="color:var(--gold);">${item.nums.join(', ')}</strong> × ${item.pts}đ = <strong>${totalPts}đ</strong> (${costK.toLocaleString('vi-VN')}k)</span>
           <button class="btn-secondary" style="padding:2px 8px; font-size:0.75rem;" onclick="removeChotLo(${idx})">✕</button>
@@ -2096,7 +2096,7 @@
       renderChotLists();
       saveChotDraft();
       const dateStr = document.getElementById('chotDate').value.trim() || '--';
-      const pricePerPt = Math.max(1, parseFloat(document.getElementById('chotLoPrice').value) || 23);
+      const pricePerPt = Math.max(1, parseFloat(document.getElementById('chotLoPrice').value) || 22.5);
 
       let totalPts = 0;
       let totalCostK = 0;
@@ -2106,7 +2106,7 @@
         lines.push('• LÔ TÔ:');
         chotLoList.forEach(item => {
           const pts = item.nums.length * item.pts;
-          const k = Math.round(pts * pricePerPt);
+          const k = Math.round(pts * pricePerPt * 10) / 10;
           totalPts += pts;
           totalCostK += k;
           lines.push(`  - ${item.nums.join(', ')} x ${item.pts}đ = ${pts}đ (${k.toLocaleString('vi-VN')}k)`);
