@@ -496,67 +496,6 @@
           <tbody id="tbodyStats"></tbody>
         </table>
       </div>
-
-      <!-- SUB 4: BAC NHO -->
-      <div id="subBacNho" class="sub-pane">
-        <div class="toolbar">
-          <input type="text" id="bnSearchNum" maxlength="2" placeholder="Tra cứu bạc nhớ số (00–99)..." oninput="lookupBacNho()" style="min-width:220px;" />
-          <div id="bnLookupResult" class="search-info" style="color:var(--text);">Nhập 2 chữ số (VD: 51, 30, 78) để xem bạc nhớ 200 ngày</div>
-        </div>
-
-        <div class="card" style="margin-bottom:14px;">
-          <div class="card-title" id="bnDeTitle">1. Bạc nhớ Lô tô theo Đề</div>
-          <div class="quick-stats-grid">
-            <div>
-              <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;" id="bnDeSub">Theo đúng 2 số cuối ĐB:</div>
-              <div class="chip-list" id="bnDeChips"></div>
-            </div>
-            <div>
-              <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;" id="bnDauSub">Theo Đầu ĐB:</div>
-              <div class="chip-list" id="bnDauChips"></div>
-            </div>
-            <div>
-              <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;" id="bnDuoiSub">Theo Đuôi ĐB:</div>
-              <div class="chip-list" id="bnDuoiChips"></div>
-            </div>
-          </div>
-        </div>
-
-        <div class="split-layout">
-          <div class="card">
-            <div class="card-title">2. Lô rơi &amp; Song thủ theo Đề (199 ngày)</div>
-            <div id="bnRoiSummary" class="chip-list" style="margin-bottom:10px;"></div>
-            <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;" id="bnRoiSTSub">Top Song thủ hay về sau Đề:</div>
-            <div class="chip-list" id="bnRoiSTChips" style="margin-bottom:12px;"></div>
-            <div class="table-wrap" style="max-height:42vh;">
-              <table>
-                <thead><tr><th>Ngày ĐB</th><th>Cặp ST Đề</th><th>Hôm sau</th><th>KQ Lô rơi</th></tr></thead>
-                <tbody id="tbodyBnRoi"></tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-title" id="bnLotoTitle">3. Bạc nhớ Lô tô đi theo Lô tô</div>
-            <div class="table-wrap" style="max-height:56vh;">
-              <table>
-                <thead><tr><th>Lô hôm trước</th><th>Kéo theo lô</th><th>Số lần</th><th>Tỷ lệ</th></tr></thead>
-                <tbody id="tbodyBnLoto"></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-
-        <div class="card" style="margin-top:14px;">
-          <div class="card-title">4. Top 25 Quy luật Bạc nhớ Lô tô mạnh nhất toàn bảng 200 ngày</div>
-          <div class="table-wrap" style="max-height:46vh;">
-            <table>
-              <thead><tr><th>Lô hôm trước</th><th>Kéo theo lô</th><th>Số lần</th><th>Tỷ lệ</th><th>Kỳ tới</th></tr></thead>
-              <tbody id="tbodyBnGlobal"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
     </div>
 
     <!-- TAB 3: BRIDGES -->
