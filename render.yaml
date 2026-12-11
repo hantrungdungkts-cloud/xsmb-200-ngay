@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: xsmb-200-ngay-server
+    runtime: python
+    plan: free
+    buildCommand: ""
+    startCommand: python server.py
+    envVars:
+      - key: XSMB_HOST
+        value: 0.0.0.0

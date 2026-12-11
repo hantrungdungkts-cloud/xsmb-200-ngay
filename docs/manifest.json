@@ -1,0 +1,18 @@
+{
+  "name": "XSMB 200 Ngày — Tra Cứu & Soi Cầu",
+  "short_name": "XSMB 200N",
+  "description": "Bảng kết quả XSMB 200 ngày, trực tiếp 18:15, thống kê 00-99, soi cầu & nhận định tự động.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
