@@ -365,7 +365,8 @@
       .mobile-only { display: block; }
       .card { padding: 10px 12px; }
       thead th, tbody td { padding: 7px 6px; font-size: 0.78rem; }
-      .table-wrap { max-height: none; overflow-x: auto; overflow-y: visible; }
+      thead th { position: static; }
+      .table-wrap { max-height: none !important; overflow-x: auto; overflow-y: visible; }
       .pascal-box { font-size: 0.9rem; letter-spacing: 2px; padding: 10px; }
     }
     .pascal-final { color: var(--gold); font-weight: 800; font-size: 1.35rem; }
