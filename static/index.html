@@ -273,6 +273,7 @@
       gap: 14px;
       align-items: start;
     }
+    .split-layout > * { min-width: 0; width: 100%; }
     @media (max-width: 1000px) {
       .split-layout { grid-template-columns: 1fr; }
     }
@@ -364,7 +365,7 @@
       .mobile-only { display: block; }
       .card { padding: 10px 12px; }
       thead th, tbody td { padding: 7px 6px; font-size: 0.78rem; }
-      .table-wrap { max-height: 55vh; }
+      .table-wrap { max-height: none; overflow-x: auto; overflow-y: visible; }
       .pascal-box { font-size: 0.9rem; letter-spacing: 2px; padding: 10px; }
     }
     .pascal-final { color: var(--gold); font-weight: 800; font-size: 1.35rem; }
@@ -447,6 +448,7 @@
         </div>
       </div>
 
+      <div class="card-title" style="margin: 12px 0 8px 0;">📊 Thống kê Lô tô &amp; Đề (00–99)</div>
       <div class="toolbar">
         <input type="text" id="searchNum" placeholder="Dò số (VD: 51, 951)..." oninput="renderTable()" style="min-width: 200px;" />
         <select id="filterThu" onchange="renderTable()">
@@ -490,6 +492,7 @@
         </div>
       </div>
 
+      <div class="card-title" style="margin: 12px 0 8px 0;">📊 Thống kê Lô tô &amp; Đề (00–99)</div>
       <div class="toolbar">
         <input type="text" id="filterStatNum" placeholder="Tìm số (00–99)..." oninput="renderStatsTable()" />
         <select id="sortStatBy" onchange="renderStatsTable()">
@@ -532,7 +535,8 @@
 
       <!-- SUB 1: SYMMETRIC -->
       <div id="subSym" class="sub-pane active">
-        <div class="toolbar">
+        <div class="card-title" style="margin: 12px 0 8px 0;">📊 Thống kê Lô tô &amp; Đề (00–99)</div>
+      <div class="toolbar">
           <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:0.86rem;">
             <input type="checkbox" id="chkSymActive" onchange="renderSymList()" />
             Chỉ hiện cầu đang thông (&ge; 1 ngày)
@@ -555,7 +559,8 @@
 
       <!-- SUB 2: SONG THU & BACH THU -->
       <div id="subST" class="sub-pane">
-        <div class="toolbar">
+        <div class="card-title" style="margin: 12px 0 8px 0;">📊 Thống kê Lô tô &amp; Đề (00–99)</div>
+      <div class="toolbar">
           <select id="sortST" onchange="renderSTList()">
             <option value="st">Sắp xếp: Thông Song thủ dài nhất</option>
             <option value="bt">Sắp xếp: Chạy Bạch thủ dài nhất</option>
@@ -601,7 +606,8 @@
 
       <!-- SUB 4: BAC NHO -->
       <div id="subBacNho" class="sub-pane">
-        <div class="toolbar">
+        <div class="card-title" style="margin: 12px 0 8px 0;">📊 Thống kê Lô tô &amp; Đề (00–99)</div>
+      <div class="toolbar">
           <input type="text" id="bnSearchNum" maxlength="2" placeholder="Tra cứu bạc nhớ số (00–99)..." oninput="lookupBacNho()" style="min-width:220px;" />
           <div id="bnLookupResult" class="search-info" style="color:var(--text);">Nhập 2 chữ số (VD: 51, 30, 78) để xem bạc nhớ 200 ngày</div>
         </div>
