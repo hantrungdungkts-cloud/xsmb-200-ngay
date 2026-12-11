@@ -17,6 +17,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, "data")
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 JSON_PATH = os.path.join(DATA_DIR, "xsmb_200_ngay.json")
+JSON_600_PATH = os.path.join(DATA_DIR, "xsmb_600_ngay.json")
 CSV_PATH = os.path.join(DATA_DIR, "xsmb_200_ngay.csv")
 META_PATH = os.path.join(DATA_DIR, "meta.json")
 
@@ -122,6 +123,20 @@ def fetch_and_update_200_days():
     with DATA_LOCK:
         with open(JSON_PATH, "w", encoding="utf-8") as f:
             json.dump(sorted_records, f, ensure_ascii=False, indent=2)
+        # Also keep xsmb_600_ngay.json updated with newest draws
+        existing_600 = []
+        if os.path.exists(JSON_600_PATH):
+            try:
+                with open(JSON_600_PATH, "r", encoding="utf-8") as f:
+                    existing_600 = json.load(f)
+            except Exception:
+                existing_600 = []
+        merged_600_map = {r["ngay"]: {"ngay": r["ngay"], "thu": r["thu"], "prizes": r["prizes"]} for r in existing_600}
+        for r in sorted_records:
+            merged_600_map[r["ngay"]] = {"ngay": r["ngay"], "thu": r["thu"], "prizes": r["prizes"]}
+        merged_600 = sorted(merged_600_map.values(), key=lambda x: parse_date_key(x["ngay"]), reverse=True)[:600]
+        with open(JSON_600_PATH, "w", encoding="utf-8") as f:
+            json.dump(merged_600, f, ensure_ascii=False)
         with open(META_PATH, "w", encoding="utf-8") as f:
             json.dump(meta, f, ensure_ascii=False, indent=2)
         fieldnames = ["stt", "ngay", "thu", "ma_db", "DB", "G1", "G2", "G3", "G4", "G5", "G6", "G7"]
@@ -193,6 +208,204 @@ def extract_symmetric_groups(rec):
             groups.append((name, [c1, c2], raw))
 
     return groups
+
+
+def compute_soi_cau_de(fallback_records):
+    """Phân tích Soi Cầu Đề trên dữ liệu 600 ngày."""
+    recs = fallback_records
+    if os.path.exists(JSON_600_PATH):
+        try:
+            with open(JSON_600_PATH, "r", encoding="utf-8") as f:
+                loaded = json.load(f)
+            if loaded:
+                recs = loaded
+        except Exception:
+            pass
+
+    chrono = list(reversed(recs))
+    n = len(chrono)
+    if n < 2:
+        return {}
+
+    de_list = [r["prizes"]["ĐB"][0][-2:] for r in chrono]
+    de_counter = Counter(de_list)
+    cham_counter = Counter()
+    tong_counter = Counter()
+    for d in de_list:
+        for ch in set(d):
+            cham_counter[ch] += 1
+        tong_counter[str((int(d[0]) + int(d[1])) % 10)] += 1
+
+    # Gan Đề (00-99) trên 600 ngày
+    de_gan = []
+    for i in range(100):
+        s = f"{i:02d}"
+        cur = n
+        for idx in range(n):
+            if de_list[n - 1 - idx] == s:
+                cur = idx
+                break
+        last_i = -1
+        mg = 0
+        for idx, val in enumerate(de_list):
+            if val == s:
+                mg = max(mg, idx - last_i - 1)
+                last_i = idx
+        mg = max(mg, n - 1 - last_i)
+        de_gan.append({"so": s, "gan": cur, "max_gan": mg, "so_lan": de_counter.get(s, 0)})
+
+    top_de_freq = [
+        {"so": k, "so_lan": v, "ty_le": round(v / n * 100, 2)}
+        for k, v in de_counter.most_common(12)
+    ]
+    top_de_gan = sorted(de_gan, key=lambda x: x["gan"], reverse=True)[:12]
+
+    # Bạc nhớ Đề trên 600 ngày (sau khi ĐB == latest_de)
+    latest_de = de_list[-1]
+    bn_de_next = Counter()
+    bn_cham_next = Counter()
+    bn_tong_next = Counter()
+    bn_n = 0
+    for k in range(n - 1):
+        if de_list[k] == latest_de:
+            bn_n += 1
+            nxt = de_list[k + 1]
+            bn_de_next[nxt] += 1
+            for ch in set(nxt):
+                bn_cham_next[ch] += 1
+            bn_tong_next[str((int(nxt[0]) + int(nxt[1])) % 10)] += 1
+
+    # Quét Cầu Đề 2 số (Song thủ Đề & Bạch thủ Đề) + Cầu Chạm Đề trên 600 ngày
+    all_digits = []
+    labels = None
+    for r in chrono:
+        d, lbl = extract_positions(r)
+        if labels is None:
+            labels = lbl
+        all_digits.append(d)
+
+    M = len(labels) if labels else 0
+    bridges_de = []
+    bridges_cham = []
+
+    def short_d(s):
+        return s[:5] if len(s) >= 5 else s
+
+    if M > 0:
+        # 1. Cầu Chạm Đề (107 vị trí)
+        for i in range(M):
+            if len(all_digits[-1]) <= i:
+                continue
+            cur_c = 0
+            hits_c = 0
+            days_c = 0
+            for k in range(n - 1):
+                if len(all_digits[k]) <= i:
+                    cur_c = 0
+                    continue
+                days_c += 1
+                ch = all_digits[k][i]
+                h = ch in de_list[k + 1]
+                if h:
+                    hits_c += 1
+                cur_c = cur_c + 1 if h else 0
+            if cur_c >= 5:
+                trace_start = max(0, min(n - 1 - cur_c, n - 21))
+                trace = []
+                for k in range(n - 2, trace_start - 1, -1):
+                    ch = all_digits[k][i]
+                    nxt = de_list[k + 1]
+                    trace.append({
+                        "ngay_soi": short_d(chrono[k]["ngay"]),
+                        "cham": ch,
+                        "ngay_ve": short_d(chrono[k + 1]["ngay"]),
+                        "de_ve": nxt,
+                        "trung": ch in nxt,
+                    })
+                bridges_cham.append({
+                    "vi_tri": labels[i],
+                    "thong": cur_c,
+                    "du_bao": all_digits[-1][i],
+                    "ty_le": round(hits_c / max(1, days_c) * 100, 1),
+                    "trace": trace,
+                })
+        bridges_cham.sort(key=lambda x: (x["thong"], x["ty_le"]), reverse=True)
+
+        # 2. Cầu Đề 2 số (Song thủ Đề AB-BA & Bạch thủ Đề)
+        for i in range(M):
+            for j in range(i + 1, M):
+                if len(all_digits[-1]) <= max(i, j):
+                    continue
+                cur_st = cur_b1 = cur_b2 = 0
+                hits_st = 0
+                days_p = 0
+                for k in range(n - 1):
+                    if len(all_digits[k]) <= max(i, j):
+                        cur_st = cur_b1 = cur_b2 = 0
+                        continue
+                    days_p += 1
+                    c1 = all_digits[k][i] + all_digits[k][j]
+                    c2 = all_digits[k][j] + all_digits[k][i]
+                    nxt = de_list[k + 1]
+                    hb1 = (c1 == nxt)
+                    hb2 = (c2 == nxt)
+                    hst = hb1 or hb2
+                    if hst:
+                        hits_st += 1
+                    cur_st = cur_st + 1 if hst else 0
+                    cur_b1 = cur_b1 + 1 if hb1 else 0
+                    cur_b2 = cur_b2 + 1 if hb2 else 0
+                bt_max = max(cur_b1, cur_b2)
+                if cur_st >= 2 or bt_max >= 2:
+                    p1 = all_digits[-1][i] + all_digits[-1][j]
+                    p2 = all_digits[-1][j] + all_digits[-1][i]
+                    bt_dir = 1 if cur_b1 >= cur_b2 else 2
+                    trace_start = max(0, min(n - 1 - max(cur_st, bt_max), n - 16))
+                    trace = []
+                    for k in range(n - 2, trace_start - 1, -1):
+                        c1 = all_digits[k][i] + all_digits[k][j]
+                        c2 = all_digits[k][j] + all_digits[k][i]
+                        bt_num = c1 if bt_dir == 1 else c2
+                        nxt = de_list[k + 1]
+                        trace.append({
+                            "ngay_soi": short_d(chrono[k]["ngay"]),
+                            "so_ghep": f"{c1}-{c2}",
+                            "bach_thu": bt_num,
+                            "ngay_ve": short_d(chrono[k + 1]["ngay"]),
+                            "de_ve": nxt,
+                            "trung_st": nxt in (c1, c2),
+                            "trung_bt": nxt == bt_num,
+                        })
+                    bridges_de.append({
+                        "vi_tri_1": labels[i],
+                        "vi_tri_2": labels[j],
+                        "thong": cur_st,
+                        "bt_max": bt_max,
+                        "bt_info": f"{p1}: {cur_b1}n | {p2}: {cur_b2}n",
+                        "du_bao": f"{p1} - {p2}",
+                        "ty_le": round(hits_st / max(1, days_p) * 100, 2),
+                        "trace": trace,
+                    })
+        bridges_de.sort(key=lambda x: (x["thong"], x["bt_max"], x["ty_le"]), reverse=True)
+
+    return {
+        "count": n,
+        "oldest_date": chrono[0]["ngay"],
+        "newest_date": chrono[-1]["ngay"],
+        "latest_de": latest_de,
+        "top_de_freq": top_de_freq,
+        "top_de_gan": top_de_gan,
+        "cham_freq": [{"cham": str(d), "so_lan": cham_counter.get(str(d), 0)} for d in range(10)],
+        "tong_freq": [{"tong": str(d), "so_lan": tong_counter.get(str(d), 0)} for d in range(10)],
+        "bac_nho_de": {
+            "n": bn_n,
+            "de_top": [{"so": k, "so_lan": v, "ty_le": round(v / max(1, bn_n) * 100, 1)} for k, v in bn_de_next.most_common(10)],
+            "cham_top": [{"cham": k, "so_lan": v, "ty_le": round(v / max(1, bn_n) * 100, 1)} for k, v in bn_cham_next.most_common(5)],
+            "tong_top": [{"tong": k, "so_lan": v, "ty_le": round(v / max(1, bn_n) * 100, 1)} for k, v in bn_tong_next.most_common(5)],
+        },
+        "bridges_cham": bridges_cham[:20],
+        "bridges_de": bridges_de[:25],
+    }
 
 
 def compute_stats_and_bridges(records):
@@ -710,20 +923,71 @@ def compute_stats_and_bridges(records):
     if max_raw_score <= 0:
         max_raw_score = 1.0
 
+    # Bạc nhớ chi tiết cho từng số 00-99 (tính trước để gắn % bạc nhớ vào Nhận định)
+    latest_lotos_set = day_sets[-1] if day_sets else set()
+    loto_follow_list = []
+    global_loto_rules = []
+    all_loto_lookup = {}
+    best_bn_for_num = {}
+    for idx_x in range(100):
+        x = f"{idx_x:02d}"
+        x_days = 0
+        y_counter = Counter()
+        for i in range(n_days - 1):
+            if x in day_sets[i]:
+                x_days += 1
+                y_counter.update(day_sets[i + 1])
+        if x_days > 0:
+            top5 = [
+                {"so": y, "so_lan": cnt, "tong": x_days, "ty_le": round(cnt / x_days * 100, 1)}
+                for y, cnt in y_counter.most_common(5)
+            ]
+            all_loto_lookup[x] = top5
+            if x_days >= 25:
+                for item in top5[:3]:
+                    rule = {
+                        "tu_lo": x,
+                        "keo_theo": item["so"],
+                        "so_lan": item["so_lan"],
+                        "tong_lan": x_days,
+                        "ty_le": item["ty_le"],
+                        "kich_hoat": x in latest_lotos_set,
+                    }
+                    global_loto_rules.append(rule)
+                    if x in latest_lotos_set:
+                        loto_follow_list.append(rule)
+                        y_target = item["so"]
+                        if y_target not in best_bn_for_num or item["ty_le"] > best_bn_for_num[y_target]["ty_le"]:
+                            best_bn_for_num[y_target] = {
+                                "ty_le": item["ty_le"],
+                                "text": f"Lô {x}→{y_target}: {item['ty_le']}%",
+                            }
+
+    for item in bac_nho_top:
+        s = item["so"]
+        if s not in best_bn_for_num or item["ty_le"] > best_bn_for_num[s]["ty_le"]:
+            best_bn_for_num[s] = {
+                "ty_le": item["ty_le"],
+                "text": f"ĐB {latest_de2}→{s}: {item['ty_le']}%",
+            }
+
     top_bt_picks = []
     for s, sc in sorted(num_scores.items(), key=lambda x: (x[1], stat_map[x[0]]["loto_lan"]), reverse=True)[:10]:
         conf_pct = round(min(94.0, 52.0 + (sc / max_raw_score) * 40.0), 1)
         st_info = stat_map[s]
+        bn_entry = best_bn_for_num.get(s)
         top_bt_picks.append({
             "so": s,
             "ti_le_hoi_tu": conf_pct,
+            "ti_le_bac_nho": bn_entry["ty_le"] if bn_entry else round(st_info["loto_lan"] / max(1, n_days) * 100, 1),
+            "bac_nho_chi_tiet": bn_entry["text"] if bn_entry else f"Tần suất {st_info['loto_lan']}/{n_days}n",
             "diem": round(sc, 1),
             "tan_suat": st_info["loto_lan"],
             "gan": st_info["gan_hien_tai"],
             "ly_do": " • ".join(dict.fromkeys(num_reasons[s])) or "Thống kê ổn định",
         })
 
-    # Top 5 Song Thủ pairs (AB - BA)
+    # Top 10 Song Thủ pairs (AB - BA)
     pair_scores = []
     seen_pairs = set()
     for i in range(100):
@@ -742,11 +1006,19 @@ def compute_stats_and_bridges(records):
     pair_scores.sort(key=lambda x: x[1], reverse=True)
     max_pair_sc = pair_scores[0][1] if pair_scores and pair_scores[0][1] > 0 else 1.0
     top_st_picks = []
-    for (a, b), sc, reasons in pair_scores[:5]:
+    for (a, b), sc, reasons in pair_scores[:10]:
         conf_pct = round(min(95.0, 58.0 + (sc / max_pair_sc) * 35.0), 1)
+        bn_a = best_bn_for_num.get(a, {}).get("ty_le", 0.0)
+        bn_b = best_bn_for_num.get(b, {}).get("ty_le", 0.0)
+        bn_best = max(bn_a, bn_b)
+        bn_txt = best_bn_for_num[a]["text"] if bn_a >= bn_b and a in best_bn_for_num else (
+            best_bn_for_num[b]["text"] if b in best_bn_for_num else "Theo tần suất cặp"
+        )
         top_st_picks.append({
             "cap": f"{a} - {b}",
             "ti_le_hoi_tu": conf_pct,
+            "ti_le_bac_nho": bn_best if bn_best > 0 else round((stat_map[a]["loto_lan"] + stat_map[b]["loto_lan"]) / max(1, n_days * 2) * 100, 1),
+            "bac_nho_chi_tiet": bn_txt,
             "ly_do": " • ".join(reasons) or "Cân bằng tần suất",
         })
 
@@ -817,39 +1089,7 @@ def compute_stats_and_bridges(records):
             })
     st_after_de.sort(key=lambda x: (x["so_lan"], x["ty_le"]), reverse=True)
 
-    # 3. Bạc nhớ Lô tô đi theo Lô tô (từ các lô kỳ mới nhất + toàn bảng 200 ngày)
-    latest_lotos_set = day_sets[-1] if day_sets else set()
-    loto_follow_list = []
-    global_loto_rules = []
-    all_loto_lookup = {}
-    for idx_x in range(100):
-        x = f"{idx_x:02d}"
-        x_days = 0
-        y_counter = Counter()
-        for i in range(n_days - 1):
-            if x in day_sets[i]:
-                x_days += 1
-                y_counter.update(day_sets[i + 1])
-        if x_days > 0:
-            top5 = [
-                {"so": y, "so_lan": cnt, "tong": x_days, "ty_le": round(cnt / x_days * 100, 1)}
-                for y, cnt in y_counter.most_common(5)
-            ]
-            all_loto_lookup[x] = top5
-            if x_days >= 25:
-                for item in top5[:3]:
-                    rule = {
-                        "tu_lo": x,
-                        "keo_theo": item["so"],
-                        "so_lan": item["so_lan"],
-                        "tong_lan": x_days,
-                        "ty_le": item["ty_le"],
-                        "kich_hoat": x in latest_lotos_set,
-                    }
-                    global_loto_rules.append(rule)
-                    if x in latest_lotos_set:
-                        loto_follow_list.append(rule)
-
+    # 3. Bạc nhớ Lô tô đi theo Lô tô (đã tính ở trên, sắp xếp lại)
     loto_follow_list.sort(key=lambda r: (r["ty_le"], r["so_lan"]), reverse=True)
     global_loto_rules.sort(key=lambda r: (r["ty_le"], r["so_lan"]), reverse=True)
 
@@ -900,6 +1140,9 @@ def compute_stats_and_bridges(records):
         "all_de_lookup": all_de_lookup,
     }
 
+    # Soi Cầu Đề 600 ngày
+    soi_cau_de_data = compute_soi_cau_de(records)
+
     return {
         "top_de": [{"so": k, "so_lan": v} for k, v in db_2_counter.most_common(10)],
         "top_loto": [{"so": k, "so_lan": v} for k, v in loto_counter.most_common(10)],
@@ -912,6 +1155,7 @@ def compute_stats_and_bridges(records):
         "bridges_sym": bridges_sym,
         "insights": insights_data,
         "bac_nho": bac_nho_data,
+        "soi_cau_de": soi_cau_de_data,
     }
 
 

@@ -505,6 +505,7 @@
         <button class="sub-btn" onclick="switchSubTab('subST', this)">🎯 Cầu Song Thủ &amp; Bạch Thủ</button>
         <button class="sub-btn" onclick="switchSubTab('subPascal', this)">📐 Cầu Pascal (ĐB + G1)</button>
         <button class="sub-btn" onclick="switchSubTab('subBacNho', this)">🧠 Bạc Nhớ</button>
+        <button class="sub-btn" onclick="switchSubTab('subDe', this)">👑 Soi Cầu Đề (600n)</button>
       </div>
 
       <!-- SUB 1: SYMMETRIC -->
@@ -636,6 +637,61 @@
           </div>
         </div>
       </div>
+
+      <!-- SUB 5: SOI CAU DE 600 NGAY -->
+      <div id="subDe" class="sub-pane">
+        <div class="card" style="margin-bottom:14px;">
+          <div class="card-title" id="de600Header">Soi Cầu Đề &amp; Thống Kê ĐB (600 ngày)</div>
+          <div class="quick-stats-grid">
+            <div>
+              <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;">Top Đề về nhiều (600n):</div>
+              <div class="chip-list" id="de600Freq"></div>
+            </div>
+            <div>
+              <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;">Top Đề gan lâu nhất:</div>
+              <div class="chip-list" id="de600Gan"></div>
+            </div>
+            <div>
+              <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;" id="de600BnSub">Bạc nhớ Đề 600n:</div>
+              <div class="chip-list" id="de600Bn"></div>
+            </div>
+          </div>
+          <div class="quick-stats-grid" style="margin-top:12px;">
+            <div>
+              <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;">Tần suất Chạm ĐB (0–9):</div>
+              <div class="chip-list" id="de600Cham"></div>
+            </div>
+            <div>
+              <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;">Tần suất Tổng ĐB (0–9):</div>
+              <div class="chip-list" id="de600Tong"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="split-layout" style="margin-bottom:14px;">
+          <div class="table-wrap" style="max-height:52vh;">
+            <table>
+              <thead>
+                <tr><th>Cầu Đề (600n)</th><th>Thông ST</th><th>Bạch thủ</th><th>Kỳ tới</th><th>% 600n</th></tr>
+              </thead>
+              <tbody id="tbodyBridgeDe"></tbody>
+            </table>
+          </div>
+          <div class="card" id="traceDe">Chọn 1 cầu Đề để xem lịch sử.</div>
+        </div>
+
+        <div class="split-layout">
+          <div class="table-wrap" style="max-height:48vh;">
+            <table>
+              <thead>
+                <tr><th>Cầu Chạm ĐB</th><th>Thông</th><th>Chạm kỳ tới</th><th>% 600n</th></tr>
+              </thead>
+              <tbody id="tbodyBridgeCham"></tbody>
+            </table>
+          </div>
+          <div class="card" id="traceCham">Chọn 1 cầu Chạm ĐB để xem lịch sử.</div>
+        </div>
+      </div>
     </div>
 
     <!-- TAB 4: INSIGHTS -->
@@ -647,11 +703,11 @@
 
       <div class="split-layout" style="margin-bottom:14px;">
         <div class="card">
-          <div class="card-title">Top 10 Bạch Thủ Lô (Hội tụ Cầu + Thống kê)</div>
+          <div class="card-title">Top 10 Bạch Thủ Lô (Hội tụ Cầu + Bạc nhớ)</div>
           <div class="table-wrap" style="max-height:58vh;">
             <table>
               <thead>
-                <tr><th>Số</th><th>% Hội tụ</th><th>Tần suất / Gan</th><th>Cơ sở nhận định</th></tr>
+                <tr><th>Số</th><th>% Hội tụ</th><th>% Bạc nhớ</th><th>Tần suất / Gan</th><th>Cơ sở nhận định</th></tr>
               </thead>
               <tbody id="tbodyInsightBT"></tbody>
             </table>
@@ -659,11 +715,11 @@
         </div>
 
         <div class="card">
-          <div class="card-title">Top 5 Cặp Song Thủ Lô (AB–BA) sáng giá</div>
-          <div class="table-wrap" style="max-height:36vh; margin-bottom:14px;">
+          <div class="card-title">Top 10 Cặp Song Thủ Lô (AB–BA) + Tỉ lệ Bạc nhớ</div>
+          <div class="table-wrap" style="max-height:44vh; margin-bottom:14px;">
             <table>
               <thead>
-                <tr><th>Cặp số</th><th>% Hội tụ</th><th>Cơ sở nhận định</th></tr>
+                <tr><th>Cặp số</th><th>% Hội tụ</th><th>% Bạc nhớ</th><th>Cơ sở nhận định</th></tr>
               </thead>
               <tbody id="tbodyInsightST"></tbody>
             </table>
@@ -739,6 +795,7 @@
       renderStatsTable();
       renderBridges();
       renderBacNho();
+      renderSoiCauDe();
       renderInsights();
     }
 
@@ -1066,10 +1123,11 @@
           <td><strong style="color:var(--gold); font-size:1rem;">${x.so}</strong></td>
           <td>
             <span class="badge-hit">${x.ti_le_hoi_tu}%</span>
-            <div style="height:4px; background:#0f172a; border-radius:4px; margin-top:4px; width:64px;">
+            <div style="height:4px; background:#0f172a; border-radius:4px; margin-top:4px; width:56px;">
               <div style="height:4px; background:var(--accent); border-radius:4px; width:${x.ti_le_hoi_tu}%;"></div>
             </div>
           </td>
+          <td><span class="badge-lon">${x.ti_le_bac_nho || '--'}%</span><div style="color:var(--muted); font-size:0.72rem;">${x.bac_nho_chi_tiet || ''}</div></td>
           <td style="white-space:nowrap;">${x.tan_suat} lần<div style="color:var(--muted); font-size:0.74rem;">Gan ${x.gan}n</div></td>
           <td style="font-size:0.8rem;">${x.ly_do}</td>
         </tr>
@@ -1078,7 +1136,8 @@
       document.getElementById('tbodyInsightST').innerHTML = (ins.top_st || []).map(x => `
         <tr>
           <td><strong style="color:var(--sky); font-size:0.95rem; white-space:nowrap;">${x.cap}</strong></td>
-          <td><span class="badge-lon">${x.ti_le_hoi_tu}%</span></td>
+          <td><span class="badge-hit">${x.ti_le_hoi_tu}%</span></td>
+          <td><span class="badge-lon">${x.ti_le_bac_nho || '--'}%</span><div style="color:var(--muted); font-size:0.72rem;">${x.bac_nho_chi_tiet || ''}</div></td>
           <td style="font-size:0.8rem;">${x.ly_do}</td>
         </tr>
       `).join('');
@@ -1086,6 +1145,103 @@
       document.getElementById('insightBacNho').innerHTML = (ins.bac_nho_top || []).map(x =>
         `<span class="chip"><strong>${x.so}</strong> (${x.so_lan}/${ins.bac_nho_n} lần • ${x.ty_le}%)</span>`
       ).join('') || '<span style="color:var(--muted);">Chưa đủ dữ liệu</span>';
+    }
+
+    function renderSoiCauDe() {
+      const sd = currentStats.soi_cau_de || {};
+      if (!sd.count) return;
+      document.getElementById('de600Header').textContent =
+        `Soi Cầu Đề & Thống Kê ĐB (${sd.oldest_date} → ${sd.newest_date} • ${sd.count} ngày • ĐB mới nhất: ${sd.latest_de})`;
+      document.getElementById('de600Freq').innerHTML = (sd.top_de_freq || []).slice(0, 8)
+        .map(x => `<span class="chip"><strong>${x.so}</strong> (${x.so_lan} lần)</span>`).join('');
+      document.getElementById('de600Gan').innerHTML = (sd.top_de_gan || []).slice(0, 8)
+        .map(x => `<span class="chip"><strong>${x.so}</strong> (${x.gan}n • max ${x.max_gan}n)</span>`).join('');
+      const bn = sd.bac_nho_de || {};
+      document.getElementById('de600BnSub').textContent = `Bạc nhớ Đề 600n sau ĐB ${sd.latest_de} (${bn.n || 0} lần):`;
+      document.getElementById('de600Bn').innerHTML = (bn.de_top || []).slice(0, 6)
+        .map(x => `<span class="chip"><strong>${x.so}</strong> (${x.so_lan}/${bn.n} • ${x.ty_le}%)</span>`).join('');
+      document.getElementById('de600Cham').innerHTML = (sd.cham_freq || [])
+        .map(x => `<span class="chip">Chạm <strong>${x.cham}</strong>: ${x.so_lan}</span>`).join('');
+      document.getElementById('de600Tong').innerHTML = (sd.tong_freq || [])
+        .map(x => `<span class="chip">Tổng <strong>${x.tong}</strong>: ${x.so_lan}</span>`).join('');
+
+      const bDe = sd.bridges_de || [];
+      document.getElementById('tbodyBridgeDe').innerHTML = bDe.map((b, idx) => `
+        <tr class="clickable-row" onclick="showDeTrace(${idx}, this, true)">
+          <td><strong>${b.vi_tri_1} + ${b.vi_tri_2}</strong></td>
+          <td>${b.thong > 0 ? `<span class="badge-hit">${b.thong}n</span>` : `<span class="badge-miss">0n</span>`}</td>
+          <td><span class="badge-lon">${b.bt_info}</span></td>
+          <td><strong style="color:var(--gold);">${b.du_bao}</strong></td>
+          <td>${b.ty_le}%</td>
+        </tr>
+      `).join('');
+      if (bDe.length > 0) showDeTrace(0, document.querySelector('#tbodyBridgeDe tr'), false);
+
+      const bCham = sd.bridges_cham || [];
+      document.getElementById('tbodyBridgeCham').innerHTML = bCham.map((b, idx) => `
+        <tr class="clickable-row" onclick="showChamTrace(${idx}, this, true)">
+          <td><strong>${b.vi_tri}</strong></td>
+          <td><span class="badge-hit">${b.thong}n</span></td>
+          <td><strong style="color:var(--sky);">Chạm ${b.du_bao}</strong></td>
+          <td>${b.ty_le}%</td>
+        </tr>
+      `).join('');
+      if (bCham.length > 0) showChamTrace(0, document.querySelector('#tbodyBridgeCham tr'), false);
+    }
+
+    function showDeTrace(idx, rowEl, shouldScroll = false) {
+      markSelected('tbodyBridgeDe', rowEl);
+      const b = ((currentStats.soi_cau_de || {}).bridges_de || [])[idx];
+      if (!b) return;
+      const rows = (b.trace || []).map(t => `
+        <tr>
+          <td>${t.ngay_soi}</td>
+          <td><strong>${t.so_ghep}</strong></td>
+          <td><strong style="color:var(--gold);">${t.bach_thu}</strong></td>
+          <td>${t.ngay_ve}</td>
+          <td>${t.trung_st ? `<span class="badge-hit">ĐB ${t.de_ve}</span>` : `<span class="badge-miss">${t.de_ve}</span>`}</td>
+        </tr>
+      `).join('');
+      const el = document.getElementById('traceDe');
+      el.innerHTML = `
+        <div class="card-title" style="color:var(--gold); margin-bottom:8px;">
+          Cầu Đề ${b.vi_tri_1} + ${b.vi_tri_2} • Thông ST: ${b.thong}n • BT: ${b.bt_info} • Kỳ tới: ${b.du_bao}
+        </div>
+        <div class="table-wrap" style="max-height:42vh;">
+          <table>
+            <thead><tr><th>Soi</th><th>Song thủ</th><th>Bạch thủ</th><th>Về</th><th>ĐB về</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+      if (shouldScroll && window.innerWidth <= 1000) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function showChamTrace(idx, rowEl, shouldScroll = false) {
+      markSelected('tbodyBridgeCham', rowEl);
+      const b = ((currentStats.soi_cau_de || {}).bridges_cham || [])[idx];
+      if (!b) return;
+      const rows = (b.trace || []).map(t => `
+        <tr>
+          <td>${t.ngay_soi}</td>
+          <td><strong>Chạm ${t.cham}</strong></td>
+          <td>${t.ngay_ve}</td>
+          <td>${t.trung ? `<span class="badge-hit">ĐB ${t.de_ve}</span>` : `<span class="badge-miss">${t.de_ve}</span>`}</td>
+        </tr>
+      `).join('');
+      const el = document.getElementById('traceCham');
+      el.innerHTML = `
+        <div class="card-title" style="color:var(--sky); margin-bottom:8px;">
+          Cầu Chạm ${b.vi_tri} • Thông ${b.thong}n • Kỳ tới: Chạm ${b.du_bao} (tỷ lệ 600n: ${b.ty_le}%)
+        </div>
+        <div class="table-wrap" style="max-height:38vh;">
+          <table>
+            <thead><tr><th>Soi</th><th>Chạm</th><th>Về</th><th>ĐB về</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+      if (shouldScroll && window.innerWidth <= 1000) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
     function resetFilters() {
