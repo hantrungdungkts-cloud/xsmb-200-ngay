@@ -1009,13 +1009,31 @@
       setTimeout(() => { el.style.display = 'none'; }, 3200);
     }
 
+    const EXTRA_RECORDS_KEY = 'xsmb_extra_records_v1';
+
+    function mergeExtraRecords(records) {
+      let extra = [];
+      try { extra = JSON.parse(localStorage.getItem(EXTRA_RECORDS_KEY) || '[]'); } catch (_) {}
+      if (!extra.length) return records;
+      const map = new Map();
+      [...extra, ...(records || [])].forEach(r => {
+        if (r && r.ngay && !map.has(r.ngay)) map.set(r.ngay, r);
+      });
+      const toTime = (s) => {
+        const p = (s || '').split('/');
+        return p.length === 3 ? new Date(+p[2], +p[1] - 1, +p[0]).getTime() : 0;
+      };
+      return Array.from(map.values()).sort((a, b) => toTime(b.ngay) - toTime(a.ngay));
+    }
+
     function applyData(data) {
-      allRecords = data.records || [];
+      allRecords = mergeExtraRecords(data.records || []);
       currentStats = data.stats || {};
       const meta = data.meta || {};
+      const newestShown = allRecords.length ? allRecords[0].ngay : (meta.newest_date || '--');
 
       document.getElementById('metaLine').textContent =
-        `${meta.oldest_date || '--'} → ${meta.newest_date || '--'} (${meta.count || 0} kỳ) • Cập nhật: ${meta.last_updated || '--'}`;
+        `${meta.oldest_date || '--'} → ${newestShown} (${allRecords.length || meta.count || 0} kỳ) • Cập nhật: ${meta.last_updated || '--'}`;
 
       if (allRecords.length > 0) {
         renderLiveBoard({
@@ -1783,7 +1801,8 @@
           const res2 = await fetch('./data/payload.json?t=' + Date.now());
           const data2 = await res2.json();
           applyData(data2);
-          showToast('✅ Đã tải lại dữ liệu mới nhất!');
+          await fetchLive(false);
+          showToast('✅ Đã cập nhật dữ liệu & kết quả trực tiếp mới nhất!');
         } else {
           const res = await fetch('/api/update', { method: 'POST' });
           const data = await res.json();
@@ -1834,9 +1853,128 @@
       }
     }
 
+    function parseKetquaHtml(html) {
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const table = doc.querySelector('.result-book table');
+      if (!table) throw new Error('Không tìm thấy bảng KQXS trực tuyến');
+      const headerText = (table.textContent || '').replace(/\s+/g, ' ').trim();
+      const mDate = headerText.match(/XSMB\s+(Thứ\s+\d+|Chủ\s+Nhật),\s*(\d{2}\/\d{2}\/\d{4})/i);
+      const now = new Date();
+      const todayStr = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+      let weekday = mDate ? mDate[1].trim() : '';
+      let dateStr = mDate ? mDate[2].trim() : '';
+      if (!dateStr) {
+        const mFb = headerText.match(/(\d{2}\/\d{2}\/\d{4})/);
+        dateStr = mFb ? mFb[1] : todayStr;
+      }
+
+      const expected = { 'ĐB': 1, 'G1': 1, 'G2': 2, 'G3': 6, 'G4': 4, 'G5': 6, 'G6': 3, 'G7': 4 };
+      const prizes = { 'ĐB': [], 'G1': [], 'G2': [], 'G3': [], 'G4': [], 'G5': [], 'G6': [], 'G7': [] };
+      let maDb = '';
+      let curPrize = null;
+
+      table.querySelectorAll('tr').forEach(tr => {
+        const cells = Array.from(tr.querySelectorAll('th, td')).map(c => (c.textContent || '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+        if (!cells.length) return;
+        const first = cells[0];
+        if (expected[first] !== undefined) {
+          curPrize = first;
+          cells.slice(1).forEach(x => { if (/^\d+$/.test(x)) prizes[curPrize].push(x); });
+        } else if (curPrize && cells.every(c => /^\d+$/.test(c))) {
+          prizes[curPrize].push(...cells);
+        } else if (cells.length === 1 && (first.includes('ML') || first.includes('-')) && !first.includes('XSMB')) {
+          maDb = first;
+        }
+      });
+
+      const totalGot = Object.values(prizes).reduce((a, b) => a + b.length, 0);
+      const isComplete = Object.keys(expected).every(k => prizes[k].length === expected[k]);
+      const checkedAt = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+      return {
+        ngay: dateStr,
+        thu: weekday,
+        ma_db: maDb,
+        prizes,
+        total_got: totalGot,
+        is_today: dateStr === todayStr,
+        is_complete: isComplete,
+        checked_at: checkedAt,
+      };
+    }
+
+    async function fetchKetquaHtmlOnline() {
+      const target = 'https://ketqua.vn/so-ket-qua?t=' + Date.now();
+      if (window.AndroidBridge && typeof window.AndroidBridge.fetchUrl === 'function') {
+        const txt = window.AndroidBridge.fetchUrl(target);
+        if (txt && !txt.startsWith('__ERR__:')) return txt;
+      }
+      const proxies = [
+        'https://api.allorigins.win/raw?url=' + encodeURIComponent(target),
+        'https://corsproxy.io/?url=' + encodeURIComponent(target),
+      ];
+      for (const pUrl of proxies) {
+        try {
+          const r = await fetch(pUrl, { cache: 'no-store' });
+          if (r.ok) {
+            const t = await r.text();
+            if (t.includes('result-book')) return t;
+          }
+        } catch (_) {}
+      }
+      throw new Error('Không kết nối được ketqua.vn');
+    }
+
+    function saveCompleteLiveToRecords(live) {
+      if (!live || !live.is_complete || !live.ngay) return false;
+      if (allRecords.some(r => r.ngay === live.ngay)) return false;
+      const p = live.prizes;
+      const loto = [];
+      ['ĐB', 'G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7'].forEach(k => {
+        (p[k] || []).forEach(num => { if (num.length >= 2) loto.push(num.slice(-2)); });
+      });
+      const rec = {
+        stt: 1,
+        ngay: live.ngay,
+        thu: live.thu || '',
+        ma_db: live.ma_db || '',
+        DB: (p['ĐB'] || []).join(' - '),
+        G1: (p['G1'] || []).join(' - '),
+        G2: (p['G2'] || []).join(' - '),
+        G3: (p['G3'] || []).join(' - '),
+        G4: (p['G4'] || []).join(' - '),
+        G5: (p['G5'] || []).join(' - '),
+        G6: (p['G6'] || []).join(' - '),
+        G7: (p['G7'] || []).join(' - '),
+        prizes: p,
+        loto,
+        de: (p['ĐB'] && p['ĐB'][0] && p['ĐB'][0].length >= 2) ? p['ĐB'][0].slice(-2) : '',
+      };
+      try {
+        let extra = JSON.parse(localStorage.getItem(EXTRA_RECORDS_KEY) || '[]');
+        extra = [rec, ...extra.filter(x => x.ngay !== rec.ngay)].slice(0, 15);
+        localStorage.setItem(EXTRA_RECORDS_KEY, JSON.stringify(extra));
+      } catch (_) {}
+      allRecords = mergeExtraRecords(allRecords);
+      renderTable();
+      if (typeof renderChotSummary === 'function') renderChotSummary();
+      return true;
+    }
+
     async function fetchLive(manual = false) {
       if (isStaticMode) {
-        if (manual) showToast('Đang xem bản tĩnh; dùng server cục bộ để quay trực tiếp.');
+        try {
+          const html = await fetchKetquaHtmlOnline();
+          const live = parseKetquaHtml(html);
+          renderLiveBoard(live);
+          const added = saveCompleteLiveToRecords(live);
+          if (added) {
+            showToast(`🎉 Đã cập nhật đủ 27 giải ngày ${live.ngay} vào bảng kết quả!`);
+          } else if (manual) {
+            showToast(`⚡ Đã làm mới trực tiếp từ ketqua.vn (${live.total_got}/27 giải)`);
+          }
+        } catch (err) {
+          if (manual) showToast('Lỗi quay trực tiếp online: ' + err.message, true);
+        }
         return;
       }
       try {
