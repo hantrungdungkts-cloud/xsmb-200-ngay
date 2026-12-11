@@ -349,7 +349,7 @@
       .actions button, .actions .btn { flex: 1; justify-content: center; padding: 8px 10px; font-size: 0.82rem; }
       .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding-bottom: 8px; }
       .tab-btn { padding: 8px 2px; font-size: 0.72rem; text-align: center; }
-      .sub-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+      .sub-tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
       .sub-btn { padding: 7px 4px; font-size: 0.75rem; text-align: center; }
       .toolbar { padding: 8px 10px; gap: 8px; }
       .toolbar input, .toolbar select { width: 100% !important; min-width: 0 !important; font-size: 0.84rem; }
@@ -496,6 +496,52 @@
           <tbody id="tbodyStats"></tbody>
         </table>
       </div>
+
+      <!-- SUB 4: BAC NHO -->
+      <div id="subBacNho" class="sub-pane">
+        <div class="card" style="margin-bottom:14px;">
+          <div class="card-title" id="bnDeTitle">1. Bạc nhớ Lô tô theo Đề</div>
+          <div class="quick-stats-grid">
+            <div>
+              <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;" id="bnDeSub">Theo đúng 2 số cuối ĐB:</div>
+              <div class="chip-list" id="bnDeChips"></div>
+            </div>
+            <div>
+              <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;" id="bnDauSub">Theo Đầu ĐB:</div>
+              <div class="chip-list" id="bnDauChips"></div>
+            </div>
+            <div>
+              <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;" id="bnDuoiSub">Theo Đuôi ĐB:</div>
+              <div class="chip-list" id="bnDuoiChips"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="split-layout">
+          <div class="card">
+            <div class="card-title">2. Lô rơi &amp; Song thủ theo Đề (199 ngày)</div>
+            <div id="bnRoiSummary" class="chip-list" style="margin-bottom:10px;"></div>
+            <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;" id="bnRoiSTSub">Top Song thủ hay về sau Đề:</div>
+            <div class="chip-list" id="bnRoiSTChips" style="margin-bottom:12px;"></div>
+            <div class="table-wrap" style="max-height:42vh;">
+              <table>
+                <thead><tr><th>Ngày ĐB</th><th>Cặp ST Đề</th><th>Hôm sau</th><th>KQ Lô rơi</th></tr></thead>
+                <tbody id="tbodyBnRoi"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title" id="bnLotoTitle">3. Bạc nhớ Lô tô đi theo Lô tô</div>
+            <div class="table-wrap" style="max-height:56vh;">
+              <table>
+                <thead><tr><th>Lô hôm trước</th><th>Kéo theo lô</th><th>Số lần</th><th>Tỷ lệ</th></tr></thead>
+                <tbody id="tbodyBnLoto"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- TAB 3: BRIDGES -->
@@ -504,6 +550,7 @@
         <button class="sub-btn active" onclick="switchSubTab('subSym', this)">🔄 Cầu Đối Xứng (49 cầu)</button>
         <button class="sub-btn" onclick="switchSubTab('subST', this)">🎯 Cầu Song Thủ &amp; Bạch Thủ</button>
         <button class="sub-btn" onclick="switchSubTab('subPascal', this)">📐 Cầu Pascal (ĐB + G1)</button>
+        <button class="sub-btn" onclick="switchSubTab('subBacNho', this)">🧠 Bạc Nhớ</button>
       </div>
 
       <!-- SUB 1: SYMMETRIC -->
@@ -569,6 +616,52 @@
                   <tr><th>Soi</th><th>Cặp</th><th>Kết quả Khung 3N</th></tr>
                 </thead>
                 <tbody id="tbodyPascal"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB 4: BAC NHO -->
+      <div id="subBacNho" class="sub-pane">
+        <div class="card" style="margin-bottom:14px;">
+          <div class="card-title" id="bnDeTitle">1. Bạc nhớ Lô tô theo Đề</div>
+          <div class="quick-stats-grid">
+            <div>
+              <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;" id="bnDeSub">Theo đúng 2 số cuối ĐB:</div>
+              <div class="chip-list" id="bnDeChips"></div>
+            </div>
+            <div>
+              <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;" id="bnDauSub">Theo Đầu ĐB:</div>
+              <div class="chip-list" id="bnDauChips"></div>
+            </div>
+            <div>
+              <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;" id="bnDuoiSub">Theo Đuôi ĐB:</div>
+              <div class="chip-list" id="bnDuoiChips"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="split-layout">
+          <div class="card">
+            <div class="card-title">2. Lô rơi &amp; Song thủ theo Đề (199 ngày)</div>
+            <div id="bnRoiSummary" class="chip-list" style="margin-bottom:10px;"></div>
+            <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;" id="bnRoiSTSub">Top Song thủ hay về sau Đề:</div>
+            <div class="chip-list" id="bnRoiSTChips" style="margin-bottom:12px;"></div>
+            <div class="table-wrap" style="max-height:42vh;">
+              <table>
+                <thead><tr><th>Ngày ĐB</th><th>Cặp ST Đề</th><th>Hôm sau</th><th>KQ Lô rơi</th></tr></thead>
+                <tbody id="tbodyBnRoi"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title" id="bnLotoTitle">3. Bạc nhớ Lô tô đi theo Lô tô</div>
+            <div class="table-wrap" style="max-height:56vh;">
+              <table>
+                <thead><tr><th>Lô hôm trước</th><th>Kéo theo lô</th><th>Số lần</th><th>Tỷ lệ</th></tr></thead>
+                <tbody id="tbodyBnLoto"></tbody>
               </table>
             </div>
           </div>
@@ -676,6 +769,7 @@
       renderTable();
       renderStatsTable();
       renderBridges();
+      renderBacNho();
       renderInsights();
     }
 
@@ -904,6 +998,52 @@
         </div>
       `;
       if (shouldScroll && window.innerWidth <= 1000) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function renderBacNho() {
+      const bn = currentStats.bac_nho || {};
+      const td = bn.theo_de || {};
+      const rst = bn.roi_song_thu_de || {};
+
+      document.getElementById('bnDeTitle').textContent = `1. Bạc nhớ Lô tô theo Đề (kỳ ${bn.ngay || '--'} • ĐB ${bn.de || '--'})`;
+      document.getElementById('bnDeSub').textContent = `Sau khi ĐB về ${bn.de || '--'} (${td.n_de || 0} lần):`;
+      document.getElementById('bnDeChips').innerHTML = (td.de_top || [])
+        .map(x => `<span class="chip"><strong>${x.so}</strong> (${x.so_lan}/${td.n_de} • ${x.ty_le}%)</span>`).join('');
+
+      document.getElementById('bnDauSub').textContent = `Sau Đầu ĐB ${td.dau_char || '-'} (${td.n_dau || 0} lần):`;
+      document.getElementById('bnDauChips').innerHTML = (td.dau_top || [])
+        .map(x => `<span class="chip"><strong>${x.so}</strong> (${x.so_lan}/${td.n_dau} • ${x.ty_le}%)</span>`).join('');
+
+      document.getElementById('bnDuoiSub').textContent = `Sau Đuôi ĐB ${td.duoi_char || '-'} (${td.n_duoi || 0} lần):`;
+      document.getElementById('bnDuoiChips').innerHTML = (td.duoi_top || [])
+        .map(x => `<span class="chip"><strong>${x.so}</strong> (${x.so_lan}/${td.n_duoi} • ${x.ty_le}%)</span>`).join('');
+
+      document.getElementById('bnRoiSummary').innerHTML = `
+        <span class="chip">Đề rơi Bạch thủ: <strong>${rst.bt_hits || 0}/${rst.total || 0} (${rst.bt_rate || 0}%)</strong></span>
+        <span class="chip">Đề rơi Song thủ (AB–BA): <strong>${rst.st_hits || 0}/${rst.total || 0} (${rst.st_rate || 0}%)</strong></span>
+      `;
+      document.getElementById('bnRoiSTSub').textContent = `Top Song thủ hay về hôm sau khi ĐB ra ${bn.de || '--'}:`;
+      document.getElementById('bnRoiSTChips').innerHTML = (rst.top_st_sau_de || [])
+        .map(x => `<span class="chip"><strong>${x.cap}</strong> (${x.so_lan}/${td.n_de || 0} • ${x.ty_le}%)</span>`).join('');
+
+      document.getElementById('tbodyBnRoi').innerHTML = (rst.recent || []).map(r => `
+        <tr>
+          <td>${r.ngay_soi}</td>
+          <td><strong style="color:var(--gold);">${r.cap}</strong></td>
+          <td>${r.ngay_kq}</td>
+          <td>${r.ket_qua === 'Gãy' ? '<span class="badge-miss">Gãy</span>' : `<span class="badge-hit">${r.ket_qua}</span>`}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('bnLotoTitle').textContent = `3. Bạc nhớ Lô tô đi theo Lô tô (từ các lô ngày ${bn.ngay || '--'})`;
+      document.getElementById('tbodyBnLoto').innerHTML = (bn.loto_theo_loto || []).map(x => `
+        <tr>
+          <td><strong style="color:var(--sky);">${x.tu_lo}</strong></td>
+          <td><strong style="color:var(--gold);">${x.keo_theo}</strong></td>
+          <td>${x.so_lan}/${x.tong_lan}</td>
+          <td><span class="badge-hit">${x.ty_le}%</span></td>
+        </tr>
+      `).join('');
     }
 
     function renderInsights() {

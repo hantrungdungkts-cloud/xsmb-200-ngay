@@ -761,6 +761,108 @@ def compute_stats_and_bridges(records):
         "top_sym_active": [b for b in bridges_sym if b["thong"] >= 2][:4],
     }
 
+    # Bạc nhớ chi tiết (3 mục: Theo Đề, Lô rơi Song thủ theo Đề, Lô tô đi theo Lô tô)
+    dau_de_counter = Counter()
+    dau_de_n = 0
+    duoi_de_counter = Counter()
+    duoi_de_n = 0
+    for i in range(n_days - 1):
+        d2 = chrono[i]["prizes"]["ĐB"][0][-2:]
+        if d2[0] == latest_de2[0]:
+            dau_de_n += 1
+            dau_de_counter.update(day_sets[i + 1])
+        if d2[1] == latest_de2[1]:
+            duoi_de_n += 1
+            duoi_de_counter.update(day_sets[i + 1])
+
+    # 2. Lô rơi Song thủ theo Đề (AB - BA)
+    de_roi_st_hits = 0
+    de_roi_recent = []
+    for i in range(n_days - 1):
+        d2 = chrono[i]["prizes"]["ĐB"][0][-2:]
+        d2_rev = d2[::-1]
+        h_st = (d2 in day_sets[i + 1]) or (d2_rev in day_sets[i + 1])
+        if h_st:
+            de_roi_st_hits += 1
+        if i >= n_days - 16:
+            hits_txt = format_hits([d2, d2_rev], day_counters[i + 1])
+            de_roi_recent.append({
+                "ngay_soi": short_date(chrono[i]["ngay"]),
+                "cap": f"{d2} - {d2_rev}",
+                "ngay_kq": short_date(chrono[i + 1]["ngay"]),
+                "ket_qua": hits_txt,
+            })
+    de_roi_recent.reverse()
+
+    # Top Song thủ pairs after ĐB == latest_de2
+    st_after_de = []
+    seen_st_de = set()
+    for i in range(100):
+        a = f"{i:02d}"
+        b = a[::-1]
+        key = tuple(sorted((a, b)))
+        if key in seen_st_de:
+            continue
+        seen_st_de.add(key)
+        cnt = 0
+        for idx_d in range(n_days - 1):
+            if chrono[idx_d]["prizes"]["ĐB"][0][-2:] == latest_de2:
+                if a in day_sets[idx_d + 1] or b in day_sets[idx_d + 1]:
+                    cnt += 1
+        if cnt > 0:
+            st_after_de.append({
+                "cap": f"{key[0]} - {key[1]}",
+                "so_lan": cnt,
+                "ty_le": round(cnt / max(1, bac_nho_n) * 100, 1),
+            })
+    st_after_de.sort(key=lambda x: (x["so_lan"], x["ty_le"]), reverse=True)
+
+    # 3. Bạc nhớ Lô tô đi theo Lô tô (từ các lô kỳ mới nhất)
+    latest_lotos = sorted(day_sets[-1]) if day_sets else []
+    loto_follow_list = []
+    for x in latest_lotos:
+        x_days = 0
+        y_counter = Counter()
+        for i in range(n_days - 1):
+            if x in day_sets[i]:
+                x_days += 1
+                y_counter.update(day_sets[i + 1])
+        if x_days >= 25:
+            for y, cnt in y_counter.most_common(3):
+                loto_follow_list.append({
+                    "tu_lo": x,
+                    "keo_theo": y,
+                    "so_lan": cnt,
+                    "tong_lan": x_days,
+                    "ty_le": round(cnt / x_days * 100, 1),
+                })
+    loto_follow_list.sort(key=lambda r: (r["ty_le"], r["so_lan"]), reverse=True)
+
+    bac_nho_data = {
+        "ngay": short_date(chrono[-1]["ngay"]),
+        "de": latest_de2,
+        "theo_de": {
+            "n_de": bac_nho_n,
+            "de_top": [{"so": k, "so_lan": v, "ty_le": round(v / max(1, bac_nho_n) * 100, 1)} for k, v in bac_nho_counter.most_common(12)],
+            "dau_char": latest_de2[0],
+            "n_dau": dau_de_n,
+            "dau_top": [{"so": k, "so_lan": v, "ty_le": round(v / max(1, dau_de_n) * 100, 1)} for k, v in dau_de_counter.most_common(10)],
+            "duoi_char": latest_de2[1],
+            "n_duoi": duoi_de_n,
+            "duoi_top": [{"so": k, "so_lan": v, "ty_le": round(v / max(1, duoi_de_n) * 100, 1)} for k, v in duoi_de_counter.most_common(10)],
+        },
+        "roi_song_thu_de": {
+            "total": max(0, n_days - 1),
+            "bt_hits": de_fall_hits,
+            "bt_rate": de_fall_rate,
+            "st_hits": de_roi_st_hits,
+            "st_rate": round(de_roi_st_hits / max(1, n_days - 1) * 100, 1),
+            "top_st_sau_de": st_after_de[:8],
+            "recent": de_roi_recent,
+        },
+        "loto_theo_loto": loto_follow_list[:20],
+    }
+
     return {
         "top_de": [{"so": k, "so_lan": v} for k, v in db_2_counter.most_common(10)],
         "top_loto": [{"so": k, "so_lan": v} for k, v in loto_counter.most_common(10)],
@@ -772,6 +874,7 @@ def compute_stats_and_bridges(records):
         "bridges_st": merged_st,
         "bridges_sym": bridges_sym,
         "insights": insights_data,
+        "bac_nho": bac_nho_data,
     }
 
 
