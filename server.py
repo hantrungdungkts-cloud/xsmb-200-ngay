@@ -321,104 +321,72 @@ def compute_stats_and_bridges(records):
         all_digits.append(d)
 
     M = len(labels) if labels else 0
-    active_bt = []
     active_st = []
 
     if M > 0 and n_days >= 2:
         for i in range(M):
-            for j in range(M):
-                if i == j or len(all_digits[n_days - 1]) <= max(i, j):
+            for j in range(i + 1, M):
+                if len(all_digits[n_days - 1]) <= max(i, j):
                     continue
-                # Bạch thủ streak
-                s_bt = 0
+                s_st = 0
                 t = n_days - 2
                 while t >= 0 and len(all_digits[t]) > max(i, j):
-                    code = all_digits[t][i] + all_digits[t][j]
-                    if code in day_sets[t + 1]:
-                        s_bt += 1
+                    c1 = all_digits[t][i] + all_digits[t][j]
+                    c2 = all_digits[t][j] + all_digits[t][i]
+                    if c1 in day_sets[t + 1] or c2 in day_sets[t + 1]:
+                        s_st += 1
                         t -= 1
                     else:
                         break
-                if s_bt >= 4:
-                    pred = all_digits[n_days - 1][i] + all_digits[n_days - 1][j]
-                    trace_start = max(0, min(n_days - 1 - s_bt, n_days - 31))
+
+                bt_1 = 0
+                t1 = n_days - 2
+                while t1 >= 0 and len(all_digits[t1]) > max(i, j):
+                    if (all_digits[t1][i] + all_digits[t1][j]) in day_sets[t1 + 1]:
+                        bt_1 += 1
+                        t1 -= 1
+                    else:
+                        break
+
+                bt_2 = 0
+                t2 = n_days - 2
+                while t2 >= 0 and len(all_digits[t2]) > max(i, j):
+                    if (all_digits[t2][j] + all_digits[t2][i]) in day_sets[t2 + 1]:
+                        bt_2 += 1
+                        t2 -= 1
+                    else:
+                        break
+
+                bt_max = max(bt_1, bt_2)
+                if s_st >= 6 or bt_max >= 5:
+                    p1 = all_digits[n_days - 1][i] + all_digits[n_days - 1][j]
+                    p2 = all_digits[n_days - 1][j] + all_digits[n_days - 1][i]
+                    trace_start = max(0, min(n_days - 1 - max(s_st, bt_max), n_days - 31))
                     trace = []
                     for k in range(n_days - 2, trace_start - 1, -1):
                         if len(all_digits[k]) <= max(i, j):
                             continue
-                        c = all_digits[k][i] + all_digits[k][j]
+                        c1 = all_digits[k][i] + all_digits[k][j]
+                        c2 = all_digits[k][j] + all_digits[k][i]
                         trace.append({
                             "ngay_soi": short_date(chrono[k]["ngay"]),
-                            "so_ghep": c,
+                            "so_ghep": f"{c1}-{c2}",
                             "ngay_ve": short_date(chrono[k + 1]["ngay"]),
-                            "ve_so": format_hits([c], day_counters[k + 1]),
+                            "ve_so": format_hits([c1, c2], day_counters[k + 1]),
                         })
-                    active_bt.append({
-                        "thong": s_bt,
+                    active_st.append({
+                        "thong": s_st,
+                        "bt_max": bt_max,
                         "vi_tri_1": labels[i],
                         "vi_tri_2": labels[j],
-                        "du_bao": pred,
+                        "du_bao": f"{p1} - {p2}",
+                        "bt_1": bt_1,
+                        "bt_2": bt_2,
+                        "bt_info": f"{p1}: {bt_1}n | {p2}: {bt_2}n",
                         "trace": trace,
                     })
 
-                # Song thủ streak
-                if i < j:
-                    s_st = 0
-                    t = n_days - 2
-                    while t >= 0 and len(all_digits[t]) > max(i, j):
-                        c1 = all_digits[t][i] + all_digits[t][j]
-                        c2 = all_digits[t][j] + all_digits[t][i]
-                        if c1 in day_sets[t + 1] or c2 in day_sets[t + 1]:
-                            s_st += 1
-                            t -= 1
-                        else:
-                            break
-                    if s_st >= 6:
-                        p1 = all_digits[n_days - 1][i] + all_digits[n_days - 1][j]
-                        p2 = all_digits[n_days - 1][j] + all_digits[n_days - 1][i]
-                        # Count Bạch thủ streaks for both directions (i->j and j->i)
-                        bt_1 = 0
-                        t1 = n_days - 2
-                        while t1 >= 0 and len(all_digits[t1]) > max(i, j):
-                            if (all_digits[t1][i] + all_digits[t1][j]) in day_sets[t1 + 1]:
-                                bt_1 += 1
-                                t1 -= 1
-                            else:
-                                break
-                        bt_2 = 0
-                        t2 = n_days - 2
-                        while t2 >= 0 and len(all_digits[t2]) > max(i, j):
-                            if (all_digits[t2][j] + all_digits[t2][i]) in day_sets[t2 + 1]:
-                                bt_2 += 1
-                                t2 -= 1
-                            else:
-                                break
-                        trace_start = max(0, min(n_days - 1 - s_st, n_days - 31))
-                        trace = []
-                        for k in range(n_days - 2, trace_start - 1, -1):
-                            if len(all_digits[k]) <= max(i, j):
-                                continue
-                            c1 = all_digits[k][i] + all_digits[k][j]
-                            c2 = all_digits[k][j] + all_digits[k][i]
-                            trace.append({
-                                "ngay_soi": short_date(chrono[k]["ngay"]),
-                                "so_ghep": f"{c1}-{c2}",
-                                "ngay_ve": short_date(chrono[k + 1]["ngay"]),
-                                "ve_so": format_hits([c1, c2], day_counters[k + 1]),
-                            })
-                        active_st.append({
-                            "thong": s_st,
-                            "vi_tri_1": labels[i],
-                            "vi_tri_2": labels[j],
-                            "du_bao": f"{p1} - {p2}",
-                            "bt_1": bt_1,
-                            "bt_2": bt_2,
-                            "bt_info": f"{p1}: {bt_1}n | {p2}: {bt_2}n",
-                            "trace": trace,
-                        })
-
-    active_bt.sort(key=lambda x: x["thong"], reverse=True)
-    active_st.sort(key=lambda x: x["thong"], reverse=True)
+    active_st.sort(key=lambda x: (x["thong"], x["bt_max"]), reverse=True)
 
     # Cầu đối xứng (49 cầu theo quy luật 1 giải & giải 7)
     sym_by_day = [extract_symmetric_groups(r) for r in chrono]
@@ -500,8 +468,7 @@ def compute_stats_and_bridges(records):
         "duoi_de": [{"so": str(d), "so_lan": duoi_counter.get(str(d), 0)} for d in range(10)],
         "number_table": number_table,
         "pascal": pascal_data,
-        "bridges_bt": active_bt[:20],
-        "bridges_st": active_st[:20],
+        "bridges_st": active_st[:30],
         "bridges_sym": bridges_sym,
     }
 

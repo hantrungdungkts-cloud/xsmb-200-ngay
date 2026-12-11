@@ -452,8 +452,7 @@
     <div id="tabBridges" class="tab-pane">
       <div class="sub-tabs">
         <button class="sub-btn active" onclick="switchSubTab('subSym', this)">🔄 Cầu Đối Xứng (49 cầu)</button>
-        <button class="sub-btn" onclick="switchSubTab('subST', this)">🎯 Cầu Song Thủ (AB–BA)</button>
-        <button class="sub-btn" onclick="switchSubTab('subBT', this)">📌 Cầu Bạch Thủ</button>
+        <button class="sub-btn" onclick="switchSubTab('subST', this)">🎯 Cầu Song Thủ &amp; Bạch Thủ</button>
         <button class="sub-btn" onclick="switchSubTab('subPascal', this)">📐 Cầu Pascal (ĐB + G1)</button>
       </div>
 
@@ -480,8 +479,15 @@
         </div>
       </div>
 
-      <!-- SUB 2: SONG THU -->
+      <!-- SUB 2: SONG THU & BACH THU -->
       <div id="subST" class="sub-pane">
+        <div class="toolbar">
+          <select id="sortST" onchange="renderSTList()">
+            <option value="st">Sắp xếp: Thông Song thủ dài nhất</option>
+            <option value="bt">Sắp xếp: Chạy Bạch thủ dài nhất</option>
+          </select>
+          <div class="search-info">Gồm cả cầu Song thủ (AB–BA) và Bạch thủ chạy dài nhất</div>
+        </div>
         <div class="split-layout">
           <div class="table-wrap" style="max-height:62vh;">
             <table>
@@ -491,22 +497,7 @@
               <tbody id="tbodyBridgeST"></tbody>
             </table>
           </div>
-          <div class="card" id="traceST">Chọn 1 cầu Song thủ để xem lịch sử.</div>
-        </div>
-      </div>
-
-      <!-- SUB 3: BACH THU -->
-      <div id="subBT" class="sub-pane">
-        <div class="split-layout">
-          <div class="table-wrap" style="max-height:62vh;">
-            <table>
-              <thead>
-                <tr><th>Thông</th><th>Vị trí ghép</th><th>Số kỳ tới</th></tr>
-              </thead>
-              <tbody id="tbodyBridgeBT"></tbody>
-            </table>
-          </div>
-          <div class="card" id="traceBT">Chọn 1 cầu Bạch thủ để xem lịch sử.</div>
+          <div class="card" id="traceST">Chọn 1 cầu để xem lịch sử.</div>
         </div>
       </div>
 
@@ -542,6 +533,7 @@
     let currentStats = {};
     let isStaticMode = false;
     let filteredSym = [];
+    let sortedST = [];
 
     function switchTab(id, btn) {
       document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
@@ -683,8 +675,28 @@
       if (filteredSym.length > 0) showSymTrace(0, document.querySelector('#tbodyBridgeSym tr'));
     }
 
+    function renderSTList() {
+      const mode = document.getElementById('sortST').value;
+      sortedST = [...(currentStats.bridges_st || [])];
+      if (mode === 'bt') {
+        sortedST.sort((a, b) => (b.bt_max - a.bt_max) || (b.thong - a.thong));
+      } else {
+        sortedST.sort((a, b) => (b.thong - a.thong) || (b.bt_max - a.bt_max));
+      }
+      document.getElementById('tbodyBridgeST').innerHTML = sortedST.map((b, idx) => `
+        <tr class="clickable-row" onclick="showSTTrace(${idx}, this)">
+          <td><span class="badge-hit">${b.thong} ngày</span></td>
+          <td><span class="badge-lon">${b.bt_info || '--'}</span></td>
+          <td>${b.vi_tri_1} + ${b.vi_tri_2}</td>
+          <td><strong style="color:var(--sky);">${b.du_bao}</strong></td>
+        </tr>
+      `).join('');
+      if (sortedST.length > 0) showSTTrace(0, document.querySelector('#tbodyBridgeST tr'));
+    }
+
     function renderBridges() {
       renderSymList();
+      renderSTList();
 
       const p = currentStats.pascal || {};
       if (p.steps) {
@@ -705,28 +717,6 @@
           <td>${r.ngay_kq}: <span class="${cls}">${r.ket_qua}</span></td>
         </tr>`;
       }).join('');
-
-      const bt = currentStats.bridges_bt || [];
-      document.getElementById('tbodyBridgeBT').innerHTML = bt.map((b, idx) => `
-        <tr class="clickable-row" onclick="showTrace('bt', ${idx}, this)">
-          <td><span class="badge-hit">${b.thong} ngày</span></td>
-          <td>${b.vi_tri_1} + ${b.vi_tri_2}</td>
-          <td><strong style="color:var(--gold);">${b.du_bao}</strong></td>
-        </tr>
-      `).join('');
-
-      const st = currentStats.bridges_st || [];
-      document.getElementById('tbodyBridgeST').innerHTML = st.map((b, idx) => `
-        <tr class="clickable-row" onclick="showTrace('st', ${idx}, this)">
-          <td><span class="badge-hit">${b.thong} ngày</span></td>
-          <td><span class="badge-lon">${b.bt_info || '--'}</span></td>
-          <td>${b.vi_tri_1} + ${b.vi_tri_2}</td>
-          <td><strong style="color:var(--sky);">${b.du_bao}</strong></td>
-        </tr>
-      `).join('');
-
-      if (bt.length > 0) showTrace('bt', 0, document.querySelector('#tbodyBridgeBT tr'));
-      if (st.length > 0) showTrace('st', 0, document.querySelector('#tbodyBridgeST tr'));
     }
 
     function markSelected(tbodyId, rowEl) {
@@ -760,12 +750,10 @@
       `;
     }
 
-    function showTrace(type, idx, rowEl) {
-      markSelected(type === 'bt' ? 'tbodyBridgeBT' : 'tbodyBridgeST', rowEl);
-      const list = type === 'bt' ? (currentStats.bridges_bt || []) : (currentStats.bridges_st || []);
-      const b = list[idx];
+    function showSTTrace(idx, rowEl) {
+      markSelected('tbodyBridgeST', rowEl);
+      const b = sortedST[idx];
       if (!b) return;
-      const targetId = type === 'bt' ? 'traceBT' : 'traceST';
       const rows = (b.trace || []).map(t => `
         <tr>
           <td>${t.ngay_soi}</td>
@@ -774,9 +762,9 @@
           <td>${t.ve_so === 'Gãy' ? '<span class="badge-miss">Gãy</span>' : `<span class="badge-hit">${t.ve_so}</span>`}</td>
         </tr>
       `).join('');
-      document.getElementById(targetId).innerHTML = `
+      document.getElementById('traceST').innerHTML = `
         <div class="card-title" style="color:var(--gold); margin-bottom:8px;">
-          ${b.vi_tri_1} + ${b.vi_tri_2} • Thông ${b.thong}n${b.bt_info ? ` • BT: ${b.bt_info}` : ''} • Kỳ tới: ${b.du_bao}
+          ${b.vi_tri_1} + ${b.vi_tri_2} • Thông ST: ${b.thong}n • BT: ${b.bt_info} • Kỳ tới: ${b.du_bao}
         </div>
         <div class="table-wrap" style="max-height:52vh;">
           <table>
