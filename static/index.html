@@ -3,21 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>XSMB 200 Ngày - Kết Quả, Thống Kê & Soi Cầu Vị Trí</title>
+  <title>XSMB 200 Ngày — Tra Cứu, Thống Kê & Soi Cầu</title>
   <style>
     :root {
-      --bg: #0f172a;
+      --bg: #0b1120;
+      --surface: #111827;
       --card: #1e293b;
-      --card-2: #0b1220;
-      --border: #334155;
-      --text: #f1f5f9;
+      --border: #2d3a4f;
+      --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #10b981;
-      --accent-hover: #059669;
-      --danger: #ef4444;
-      --gold: #f59e0b;
+      --accent-dark: #059669;
+      --danger: #f87171;
+      --gold: #fbbf24;
       --sky: #38bdf8;
-      --highlight: #fef08a;
+      --hl-bg: #fde047;
+      --hl-text: #0f172a;
     }
     * { box-sizing: border-box; }
     body {
@@ -25,173 +26,203 @@
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.5;
+      font-size: 14px;
+      line-height: 1.45;
+      font-variant-numeric: tabular-nums;
     }
     .container {
-      max-width: 1440px;
+      max-width: 1400px;
       margin: 0 auto;
-      padding: 20px;
+      padding: 16px 20px;
     }
+
+    /* Header */
     header {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 16px;
-      background: var(--card);
+      gap: 12px;
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px 24px;
-      margin-bottom: 16px;
+      border-radius: 12px;
+      padding: 14px 20px;
+      margin-bottom: 14px;
     }
     .title-block h1 {
       margin: 0;
-      font-size: 1.45rem;
+      font-size: 1.25rem;
+      font-weight: 700;
       display: flex;
       align-items: center;
       flex-wrap: wrap;
       gap: 10px;
     }
     .badge-live {
-      font-size: 0.75rem;
-      background: rgba(16, 185, 129, 0.15);
+      font-size: 0.72rem;
+      background: rgba(16, 185, 129, 0.14);
       color: var(--accent);
-      border: 1px solid rgba(16, 185, 129, 0.4);
-      padding: 2px 10px;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 2px 9px;
       border-radius: 999px;
       font-weight: 600;
     }
     .meta-line {
       color: var(--muted);
-      font-size: 0.88rem;
-      margin-top: 4px;
+      font-size: 0.82rem;
+      margin-top: 3px;
     }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
     button, .btn {
       cursor: pointer;
       border: none;
-      border-radius: 10px;
-      padding: 10px 16px;
-      font-size: 0.9rem;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
       font-weight: 600;
       display: inline-flex;
       align-items: center;
       gap: 6px;
       text-decoration: none;
-      transition: all 0.15s ease;
+      transition: background 0.15s ease;
     }
     .btn-primary { background: var(--accent); color: #052e16; }
-    .btn-primary:hover { background: var(--accent-hover); color: #fff; }
+    .btn-primary:hover { background: var(--accent-dark); color: #fff; }
     .btn-primary:disabled { opacity: 0.6; cursor: wait; }
     .btn-secondary { background: #334155; color: var(--text); }
     .btn-secondary:hover { background: #475569; }
 
+    /* Main Tabs */
     .tabs {
       display: flex;
+      gap: 6px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
       flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 18px;
     }
     .tab-btn {
-      background: var(--card);
+      background: transparent;
       color: var(--muted);
-      border: 1px solid var(--border);
-      padding: 10px 18px;
-      border-radius: 10px;
-      font-size: 0.95rem;
+      border: 1px solid transparent;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 0.9rem;
       font-weight: 600;
     }
+    .tab-btn:hover { background: var(--surface); color: var(--text); }
     .tab-btn.active {
       background: var(--accent);
       color: #052e16;
-      border-color: var(--accent);
     }
     .tab-pane { display: none; }
     .tab-pane.active { display: block; }
 
-    .grid-top {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
-      gap: 16px;
-      margin-bottom: 18px;
+    /* Sub-tabs inside Bridges */
+    .sub-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
     }
-    .grid-2 {
+    .sub-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+    }
+    .sub-btn.active {
+      background: #1e293b;
+      color: var(--gold);
+      border-color: var(--gold);
+    }
+    .sub-pane { display: none; }
+    .sub-pane.active { display: block; }
+
+    /* Compact Summary Strip */
+    .summary-strip {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
-      gap: 16px;
-      margin-bottom: 18px;
+      grid-template-columns: 240px 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 860px) {
+      .summary-strip { grid-template-columns: 1fr; }
     }
     .card {
-      background: var(--card);
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px 18px;
+      border-radius: 12px;
+      padding: 14px 16px;
     }
-    .card h3 {
-      margin: 0 0 10px 0;
-      font-size: 0.95rem;
+    .card-title {
+      font-size: 0.78rem;
       color: var(--muted);
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
+      font-weight: 700;
+      margin: 0 0 8px 0;
     }
     .latest-db {
-      font-size: 2rem;
+      font-size: 1.85rem;
       font-weight: 800;
       color: var(--danger);
       letter-spacing: 3px;
+      line-height: 1.1;
     }
-    .chip-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
+    .quick-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
     }
+    .chip-list { display: flex; flex-wrap: wrap; gap: 6px; }
     .chip {
-      background: var(--card-2);
+      background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 4px 10px;
-      font-size: 0.85rem;
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 0.8rem;
     }
     .chip strong { color: var(--gold); }
 
+    /* Toolbar */
     .toolbar {
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 10px;
       align-items: center;
-      background: var(--card);
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px 18px;
-      margin-bottom: 16px;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
     }
     .toolbar input, .toolbar select {
-      background: var(--card-2);
+      background: var(--bg);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 9px 12px;
-      font-size: 0.92rem;
+      border-radius: 7px;
+      padding: 7px 11px;
+      font-size: 0.86rem;
       outline: none;
     }
     .toolbar input:focus, .toolbar select:focus { border-color: var(--accent); }
-    .search-info { margin-left: auto; font-size: 0.88rem; color: var(--muted); }
+    .search-info { margin-left: auto; font-size: 0.82rem; color: var(--muted); }
 
+    /* Tables */
     .table-wrap {
-      background: var(--card);
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 12px;
       overflow: auto;
       max-height: 68vh;
     }
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.86rem;
+      font-size: 0.84rem;
     }
     thead th {
       position: sticky;
@@ -200,85 +231,98 @@
       color: var(--muted);
       font-weight: 700;
       text-align: left;
-      padding: 12px 10px;
+      padding: 10px;
       border-bottom: 1px solid var(--border);
       white-space: nowrap;
       z-index: 2;
     }
     tbody td {
-      padding: 10px;
-      border-bottom: 1px solid rgba(51, 65, 85, 0.55);
-      vertical-align: top;
+      padding: 9px 10px;
+      border-bottom: 1px solid rgba(45, 58, 79, 0.55);
+      vertical-align: middle;
     }
-    tbody tr:hover { background: rgba(255, 255, 255, 0.03); }
-    .col-db { font-weight: 800; font-size: 1rem; color: #f87171; white-space: nowrap; }
+    tbody tr:nth-child(even) { background: rgba(255, 255, 255, 0.015); }
+    tbody tr:hover { background: rgba(56, 189, 248, 0.06); }
+    .col-db { font-weight: 800; font-size: 0.96rem; color: var(--danger); white-space: nowrap; }
     .col-g1 { font-weight: 700; color: var(--sky); white-space: nowrap; }
     .col-date { white-space: nowrap; font-weight: 600; }
+    .prize-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 8px;
+      max-width: 210px;
+    }
+    .prize-num { white-space: nowrap; }
     .num-hl {
-      background: var(--highlight);
-      color: #111827;
-      padding: 1px 4px;
+      background: var(--hl-bg);
+      color: var(--hl-text);
+      padding: 0 4px;
       border-radius: 4px;
       font-weight: 800;
     }
 
-    .pascal-box {
-      font-family: 'Consolas', 'Courier New', monospace;
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px;
-      text-align: center;
-      font-size: 1.05rem;
-      letter-spacing: 3px;
-      line-height: 1.7;
+    /* Split layout for Bridges (Left: list, Right: detail) */
+    .split-layout {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 14px;
+      align-items: start;
     }
-    .pascal-final {
-      color: var(--gold);
-      font-weight: 800;
-      font-size: 1.35rem;
+    @media (max-width: 1000px) {
+      .split-layout { grid-template-columns: 1fr; }
     }
+    .clickable-row { cursor: pointer; }
+    .selected-row { background: rgba(16, 185, 129, 0.14) !important; }
+
     .badge-hit {
-      background: rgba(16, 185, 129, 0.18);
+      background: rgba(16, 185, 129, 0.16);
       color: #34d399;
       padding: 2px 8px;
       border-radius: 6px;
       font-weight: 600;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
+      white-space: nowrap;
     }
     .badge-lon {
-      background: rgba(245, 158, 11, 0.18);
+      background: rgba(251, 191, 36, 0.16);
       color: #fbbf24;
       padding: 2px 8px;
       border-radius: 6px;
       font-weight: 600;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
+      white-space: nowrap;
     }
     .badge-miss {
-      background: rgba(239, 68, 68, 0.15);
+      background: rgba(248, 113, 113, 0.14);
       color: #f87171;
       padding: 2px 8px;
       border-radius: 6px;
       font-weight: 600;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
+      white-space: nowrap;
     }
-    .clickable-row { cursor: pointer; }
-    .trace-box {
-      background: var(--card-2);
+
+    .pascal-box {
+      font-family: 'Consolas', monospace;
+      background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 12px 14px;
-      margin-top: 12px;
-      font-size: 0.85rem;
+      padding: 14px;
+      text-align: center;
+      font-size: 1rem;
+      letter-spacing: 3px;
+      line-height: 1.65;
     }
+    .pascal-final { color: var(--gold); font-weight: 800; font-size: 1.35rem; }
+
     .toast {
       position: fixed;
       bottom: 20px;
       right: 20px;
-      background: #10b981;
+      background: var(--accent);
       color: #052e16;
-      padding: 12px 18px;
-      border-radius: 10px;
+      padding: 10px 16px;
+      border-radius: 8px;
       font-weight: 700;
       box-shadow: 0 10px 25px rgba(0,0,0,0.4);
       display: none;
@@ -291,48 +335,50 @@
     <header>
       <div class="title-block">
         <h1>
-          XSMB 200 Ngày — Kết Quả, Thống Kê & Soi Cầu
-          <span class="badge-live">Tự động cập nhật 18:35 hàng ngày</span>
+          XSMB 200 Ngày
+          <span class="badge-live">Tự động cập nhật 18:35</span>
         </h1>
         <div class="meta-line" id="metaLine">Đang tải dữ liệu...</div>
       </div>
       <div class="actions">
-        <button class="btn-primary" id="btnUpdate" onclick="triggerUpdate()">🔄 Cập nhật ngay</button>
-        <a class="btn btn-secondary" href="/api/export.csv" download="xsmb_200_ngay.csv">📥 Tải CSV</a>
+        <button class="btn-primary" id="btnUpdate" onclick="triggerUpdate()">🔄 Cập nhật</button>
+        <a class="btn btn-secondary" id="btnCsv" href="/api/export.csv" download="xsmb_200_ngay.csv">📥 Tải CSV</a>
       </div>
     </header>
 
     <div class="tabs">
-      <button class="tab-btn active" onclick="switchTab('tabResults', this)">📋 Bảng Kết Quả 200 Ngày</button>
-      <button class="tab-btn" onclick="switchTab('tabStats', this)">📊 Bảng Thống Kê (00–99)</button>
-      <button class="tab-btn" onclick="switchTab('tabBridges', this)">🔗 Vị Trí Cầu & Cầu Pascal</button>
+      <button class="tab-btn active" onclick="switchTab('tabResults', this)">📋 Kết Quả 200 Ngày</button>
+      <button class="tab-btn" onclick="switchTab('tabStats', this)">📊 Thống Kê (00–99)</button>
+      <button class="tab-btn" onclick="switchTab('tabBridges', this)">🔗 Soi Cầu &amp; Lịch Sử</button>
     </div>
 
     <!-- TAB 1: RESULTS -->
     <div id="tabResults" class="tab-pane active">
-      <div class="grid-top">
+      <div class="summary-strip">
         <div class="card">
-          <h3>Kỳ quay mới nhất</h3>
-          <div id="latestDate" style="font-weight:600; margin-bottom:4px;">--</div>
+          <div class="card-title">Kỳ mới nhất</div>
+          <div id="latestDate" style="font-weight:600; font-size:0.85rem; margin-bottom:4px;">--</div>
           <div class="latest-db" id="latestDB">-----</div>
-          <div id="latestG1" style="color: var(--muted); font-size:0.9rem; margin-top:4px;">Giải Nhất: --</div>
+          <div id="latestG1" style="color:var(--sky); font-size:0.85rem; margin-top:4px; font-weight:600;">G1: --</div>
         </div>
-        <div class="card">
-          <h3>Top 10 Đuôi ĐB (Đề) về nhiều</h3>
-          <div class="chip-list" id="topDe"></div>
-        </div>
-        <div class="card">
-          <h3>Top 10 Lô tô 2 số về nhiều</h3>
-          <div class="chip-list" id="topLoto"></div>
-        </div>
-        <div class="card">
-          <h3>Top 10 Lô gan (lâu chưa về)</h3>
-          <div class="chip-list" id="topGan"></div>
+        <div class="card quick-stats-grid">
+          <div>
+            <div class="card-title">Đuôi ĐB hay về</div>
+            <div class="chip-list" id="topDe"></div>
+          </div>
+          <div>
+            <div class="card-title">Lô tô hay về</div>
+            <div class="chip-list" id="topLoto"></div>
+          </div>
+          <div>
+            <div class="card-title">Lô gan nhất</div>
+            <div class="chip-list" id="topGan"></div>
+          </div>
         </div>
       </div>
 
       <div class="toolbar">
-        <input type="text" id="searchNum" placeholder="Dò số (VD: 51, 951, 79951)..." oninput="renderTable()" style="min-width: 240px;" />
+        <input type="text" id="searchNum" placeholder="Dò số (VD: 51, 951)..." oninput="renderTable()" style="min-width: 200px;" />
         <select id="filterThu" onchange="renderTable()">
           <option value="">Tất cả các thứ</option>
           <option value="Thứ 2">Thứ 2</option>
@@ -345,14 +391,14 @@
         </select>
         <input type="text" id="searchDate" placeholder="Lọc ngày (VD: 12/2026)..." oninput="renderTable()" />
         <button class="btn-secondary" onclick="resetFilters()">Xóa lọc</button>
-        <div class="search-info" id="countInfo">Hiển thị: 0 ngày</div>
+        <div class="search-info" id="countInfo">0 ngày</div>
       </div>
 
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>STT</th><th>Ngày</th><th>Thứ</th><th>ĐB</th><th>G1</th><th>G2</th><th>G3</th><th>G4</th><th>G5</th><th>G6</th><th>G7</th>
+              <th>#</th><th>Ngày</th><th>Thứ</th><th>ĐB</th><th>G1</th><th>G2</th><th>G3</th><th>G4</th><th>G5</th><th>G6</th><th>G7</th>
             </tr>
           </thead>
           <tbody id="tbodyResults"></tbody>
@@ -362,13 +408,13 @@
 
     <!-- TAB 2: STATS 00-99 -->
     <div id="tabStats" class="tab-pane">
-      <div class="grid-2">
+      <div class="quick-stats-grid" style="margin-bottom:14px;">
         <div class="card">
-          <h3>Tần suất Đầu ĐB (0–9) trong 200 ngày</h3>
+          <div class="card-title">Tần suất Đầu ĐB (0–9)</div>
           <div class="chip-list" id="dauDe"></div>
         </div>
         <div class="card">
-          <h3>Tần suất Đuôi ĐB (0–9) trong 200 ngày</h3>
+          <div class="card-title">Tần suất Đuôi ĐB (0–9)</div>
           <div class="chip-list" id="duoiDe"></div>
         </div>
       </div>
@@ -376,14 +422,14 @@
       <div class="toolbar">
         <input type="text" id="filterStatNum" placeholder="Tìm số (00–99)..." oninput="renderStatsTable()" />
         <select id="sortStatBy" onchange="renderStatsTable()">
-          <option value="so">Sắp xếp: Từ 00 đến 99</option>
+          <option value="so">Sắp xếp: 00 → 99</option>
           <option value="loto_desc">Lô tô về nhiều nhất</option>
           <option value="loto_asc">Lô tô về ít nhất</option>
           <option value="de_desc">Về Đề nhiều nhất</option>
           <option value="gan_desc">Đang gan lâu nhất</option>
           <option value="maxgan_desc">Gan cực đại cao nhất</option>
         </select>
-        <div class="search-info">Kỳ vọng ngẫu nhiên trung bình: 54 lần / 200 ngày</div>
+        <div class="search-info">Kỳ vọng ngẫu nhiên: 54 lần / 200 ngày</div>
       </div>
 
       <div class="table-wrap">
@@ -391,10 +437,10 @@
           <thead>
             <tr>
               <th>Số</th>
-              <th>Số lần về Lô tô (200 ngày)</th>
-              <th>Số lần về Đề (ĐB)</th>
-              <th>Đang gan (ngày chưa về)</th>
-              <th>Gan cực đại (trong 200 ngày)</th>
+              <th>Lô tô (200 ngày)</th>
+              <th>Về Đề (ĐB)</th>
+              <th>Đang gan</th>
+              <th>Gan cực đại</th>
             </tr>
           </thead>
           <tbody id="tbodyStats"></tbody>
@@ -402,69 +448,88 @@
       </div>
     </div>
 
-    <!-- TAB 3: BRIDGES & PASCAL -->
+    <!-- TAB 3: BRIDGES -->
     <div id="tabBridges" class="tab-pane">
-      <div class="card" style="margin-bottom:18px;">
-        <h3>Cầu Đối Xứng Trong 1 Giải &amp; Giải 7 (49 cầu — bấm vào dòng để xem lịch sử)</h3>
-        <div style="color:var(--muted); font-size:0.86rem; margin-bottom:10px;">
-          Quy luật: 5 số <code>abcde → ae,ea / bd,db</code> • 4 số <code>abcd → ad,da / bc,cb</code> • 3 số <code>abc → ac,ca</code> • Giải 7 <code>ab-cd-ef-gh → ad,da / bc,cb / cf,fc / de,ed / eh,he / fg,gf</code>
-        </div>
-        <div class="table-wrap" style="max-height:360px;">
-          <table>
-            <thead>
-              <tr><th>Tên cầu đối xứng</th><th>Thông Song thủ</th><th>Chạy Bạch thủ</th><th>Từ số (kỳ mới nhất)</th><th>Cặp kỳ tới</th><th>Tỷ lệ ăn (199 ngày)</th></tr>
-            </thead>
-            <tbody id="tbodyBridgeSym"></tbody>
-          </table>
-        </div>
-        <div class="trace-box" id="traceSym">Chọn 1 cầu đối xứng ở trên để xem chi tiết từng ngày cầu chạy.</div>
+      <div class="sub-tabs">
+        <button class="sub-btn active" onclick="switchSubTab('subSym', this)">🔄 Cầu Đối Xứng (49 cầu)</button>
+        <button class="sub-btn" onclick="switchSubTab('subST', this)">🎯 Cầu Song Thủ (AB–BA)</button>
+        <button class="sub-btn" onclick="switchSubTab('subBT', this)">📌 Cầu Bạch Thủ</button>
+        <button class="sub-btn" onclick="switchSubTab('subPascal', this)">📐 Cầu Pascal (ĐB + G1)</button>
       </div>
 
-      <div class="grid-2">
-        <div class="card">
-          <h3>Cầu Pascal (ĐB + G1) — Kỳ mới nhất</h3>
-          <div id="pascalHeader" style="margin-bottom:10px; font-size:0.9rem; color:var(--muted);">--</div>
-          <div class="pascal-box" id="pascalTriangle">--</div>
-          <div id="pascalSummary" style="margin-top:12px; font-size:0.9rem;">--</div>
+      <!-- SUB 1: SYMMETRIC -->
+      <div id="subSym" class="sub-pane active">
+        <div class="toolbar">
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:0.86rem;">
+            <input type="checkbox" id="chkSymActive" onchange="renderSymList()" />
+            Chỉ hiện cầu đang thông (&ge; 1 ngày)
+          </label>
+          <input type="text" id="filterSym" placeholder="Lọc tên giải (VD: ĐB, G5, G7)..." oninput="renderSymList()" />
+          <div class="search-info">Bấm vào 1 cầu bên trái để xem lịch sử 30 ngày bên phải</div>
         </div>
-        <div class="card">
-          <h3>Lịch sử Cầu Pascal 15 kỳ gần nhất</h3>
-          <div class="table-wrap" style="max-height:340px;">
+        <div class="split-layout">
+          <div class="table-wrap" style="max-height:62vh;">
             <table>
               <thead>
-                <tr><th>Ngày tính</th><th>ĐB + G1</th><th>Cặp Pascal</th><th>Kết quả hôm sau</th></tr>
+                <tr><th>Cầu đối xứng</th><th>Thông ST</th><th>Chạy Bạch thủ</th><th>Kỳ tới</th><th>Tỷ lệ 199n</th></tr>
               </thead>
-              <tbody id="tbodyPascal"></tbody>
+              <tbody id="tbodyBridgeSym"></tbody>
             </table>
           </div>
+          <div class="card" id="traceSym">Chọn 1 cầu để xem lịch sử.</div>
         </div>
       </div>
 
-      <div class="grid-2">
-        <div class="card">
-          <h3>Top Cầu Bạch Thủ đang chạy (bấm vào dòng để xem lịch sử)</h3>
-          <div class="table-wrap" style="max-height:380px;">
+      <!-- SUB 2: SONG THU -->
+      <div id="subST" class="sub-pane">
+        <div class="split-layout">
+          <div class="table-wrap" style="max-height:62vh;">
             <table>
               <thead>
-                <tr><th>Thông</th><th>Vị trí 1</th><th>Vị trí 2</th><th>Dự báo kỳ tới</th></tr>
-              </thead>
-              <tbody id="tbodyBridgeBT"></tbody>
-            </table>
-          </div>
-          <div class="trace-box" id="traceBT">Chọn 1 cầu Bạch thủ ở trên để xem chi tiết từng ngày cầu chạy.</div>
-        </div>
-
-        <div class="card">
-          <h3>Top Cầu Song Thủ (AB–BA) đang chạy (bấm vào dòng để xem lịch sử)</h3>
-          <div class="table-wrap" style="max-height:380px;">
-            <table>
-              <thead>
-                <tr><th>Thông ST</th><th>Chạy Bạch thủ</th><th>Vị trí 1</th><th>Vị trí 2</th><th>Cặp kỳ tới</th></tr>
+                <tr><th>Thông ST</th><th>Chạy Bạch thủ</th><th>Vị trí ghép</th><th>Cặp kỳ tới</th></tr>
               </thead>
               <tbody id="tbodyBridgeST"></tbody>
             </table>
           </div>
-          <div class="trace-box" id="traceST">Chọn 1 cầu Song thủ ở trên để xem chi tiết từng ngày cầu chạy.</div>
+          <div class="card" id="traceST">Chọn 1 cầu Song thủ để xem lịch sử.</div>
+        </div>
+      </div>
+
+      <!-- SUB 3: BACH THU -->
+      <div id="subBT" class="sub-pane">
+        <div class="split-layout">
+          <div class="table-wrap" style="max-height:62vh;">
+            <table>
+              <thead>
+                <tr><th>Thông</th><th>Vị trí ghép</th><th>Số kỳ tới</th></tr>
+              </thead>
+              <tbody id="tbodyBridgeBT"></tbody>
+            </table>
+          </div>
+          <div class="card" id="traceBT">Chọn 1 cầu Bạch thủ để xem lịch sử.</div>
+        </div>
+      </div>
+
+      <!-- SUB 4: PASCAL -->
+      <div id="subPascal" class="sub-pane">
+        <div class="split-layout">
+          <div class="card">
+            <div class="card-title">Tam giác Cầu Pascal — Kỳ mới nhất</div>
+            <div id="pascalHeader" style="margin-bottom:10px; font-size:0.88rem; color:var(--muted);">--</div>
+            <div class="pascal-box" id="pascalTriangle">--</div>
+            <div id="pascalSummary" style="margin-top:12px; font-size:0.88rem;">--</div>
+          </div>
+          <div class="card">
+            <div class="card-title">Lịch sử 15 kỳ gần nhất</div>
+            <div class="table-wrap" style="max-height:420px;">
+              <table>
+                <thead>
+                  <tr><th>Ngày tính</th><th>ĐB + G1</th><th>Cặp Pascal</th><th>Kết quả</th></tr>
+                </thead>
+                <tbody id="tbodyPascal"></tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -475,6 +540,8 @@
   <script>
     let allRecords = [];
     let currentStats = {};
+    let isStaticMode = false;
+    let filteredSym = [];
 
     function switchTab(id, btn) {
       document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
@@ -483,13 +550,20 @@
       btn.classList.add('active');
     }
 
+    function switchSubTab(id, btn) {
+      document.querySelectorAll('.sub-pane').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.sub-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      btn.classList.add('active');
+    }
+
     function showToast(msg, isErr = false) {
       const el = document.getElementById('toast');
       el.textContent = msg;
-      el.style.background = isErr ? '#ef4444' : '#10b981';
+      el.style.background = isErr ? '#f87171' : '#10b981';
       el.style.color = isErr ? '#fff' : '#052e16';
       el.style.display = 'block';
-      setTimeout(() => { el.style.display = 'none'; }, 3500);
+      setTimeout(() => { el.style.display = 'none'; }, 3200);
     }
 
     function applyData(data) {
@@ -498,40 +572,38 @@
       const meta = data.meta || {};
 
       document.getElementById('metaLine').textContent =
-        `Khoảng thời gian: ${meta.oldest_date || '--'} → ${meta.newest_date || '--'} (${meta.count || 0} kỳ) • Cập nhật lúc: ${meta.last_updated || '--'}`;
+        `${meta.oldest_date || '--'} → ${meta.newest_date || '--'} (${meta.count || 0} kỳ) • Cập nhật: ${meta.last_updated || '--'}`;
 
       if (allRecords.length > 0) {
         const first = allRecords[0];
         document.getElementById('latestDate').textContent = `${first.thu}, ${first.ngay}`;
         document.getElementById('latestDB').textContent = first.DB;
-        document.getElementById('latestG1').textContent = `Giải Nhất: ${first.G1}`;
+        document.getElementById('latestG1').textContent = `G1: ${first.G1}`;
       }
 
-      document.getElementById('topDe').innerHTML = (currentStats.top_de || [])
+      document.getElementById('topDe').innerHTML = (currentStats.top_de || []).slice(0, 6)
         .map(x => `<span class="chip"><strong>${x.so}</strong> (${x.so_lan})</span>`).join('');
-      document.getElementById('topLoto').innerHTML = (currentStats.top_loto || [])
+      document.getElementById('topLoto').innerHTML = (currentStats.top_loto || []).slice(0, 6)
         .map(x => `<span class="chip"><strong>${x.so}</strong> (${x.so_lan})</span>`).join('');
-      document.getElementById('topGan').innerHTML = (currentStats.top_gan || [])
+      document.getElementById('topGan').innerHTML = (currentStats.top_gan || []).slice(0, 6)
         .map(x => `<span class="chip"><strong>${x.so}</strong> (${x.ngay_chua_ve}n)</span>`).join('');
 
       document.getElementById('dauDe').innerHTML = (currentStats.dau_de || [])
-        .map(x => `<span class="chip">Đầu <strong>${x.so}</strong>: ${x.so_lan} lần</span>`).join('');
+        .map(x => `<span class="chip">Đầu <strong>${x.so}</strong>: ${x.so_lan}</span>`).join('');
       document.getElementById('duoiDe').innerHTML = (currentStats.duoi_de || [])
-        .map(x => `<span class="chip">Đuôi <strong>${x.so}</strong>: ${x.so_lan} lần</span>`).join('');
+        .map(x => `<span class="chip">Đuôi <strong>${x.so}</strong>: ${x.so_lan}</span>`).join('');
 
       renderTable();
       renderStatsTable();
       renderBridges();
     }
 
-    function highlightCell(text, q) {
-      if (!q) return text;
-      return text.split(' - ').map(p => {
-        if (q.length === 2 ? p.endsWith(q) : p.includes(q)) {
-          return `<span class="num-hl">${p}</span>`;
-        }
-        return p;
-      }).join(' - ');
+    function formatPrizeCell(text, q, wrap = false) {
+      const parts = text.split(' - ').map(p => {
+        const hit = q && (q.length === 2 ? p.endsWith(q) : p.includes(q));
+        return hit ? `<span class="prize-num num-hl">${p}</span>` : `<span class="prize-num">${p}</span>`;
+      });
+      return wrap ? `<div class="prize-grid">${parts.join('')}</div>` : parts.join(' - ');
     }
 
     function renderTable() {
@@ -549,20 +621,20 @@
         return true;
       });
 
-      document.getElementById('countInfo').textContent = `Hiển thị: ${filtered.length} / ${allRecords.length} ngày`;
+      document.getElementById('countInfo').textContent = `${filtered.length} / ${allRecords.length} ngày`;
       document.getElementById('tbodyResults').innerHTML = filtered.map(r => `
         <tr>
           <td>${r.stt}</td>
-          <td class="col-date">${r.ngay}</td>
+          <td class="col-date">${r.ngay.slice(0, 5)}</td>
           <td style="white-space:nowrap;">${r.thu}</td>
-          <td class="col-db">${highlightCell(r.DB, qNum)}</td>
-          <td class="col-g1">${highlightCell(r.G1, qNum)}</td>
-          <td>${highlightCell(r.G2, qNum)}</td>
-          <td>${highlightCell(r.G3, qNum)}</td>
-          <td>${highlightCell(r.G4, qNum)}</td>
-          <td>${highlightCell(r.G5, qNum)}</td>
-          <td>${highlightCell(r.G6, qNum)}</td>
-          <td>${highlightCell(r.G7, qNum)}</td>
+          <td class="col-db">${formatPrizeCell(r.DB, qNum)}</td>
+          <td class="col-g1">${formatPrizeCell(r.G1, qNum)}</td>
+          <td>${formatPrizeCell(r.G2, qNum, true)}</td>
+          <td>${formatPrizeCell(r.G3, qNum, true)}</td>
+          <td>${formatPrizeCell(r.G4, qNum, true)}</td>
+          <td>${formatPrizeCell(r.G5, qNum, true)}</td>
+          <td>${formatPrizeCell(r.G6, qNum, true)}</td>
+          <td>${formatPrizeCell(r.G7, qNum, true)}</td>
         </tr>
       `).join('');
     }
@@ -582,7 +654,7 @@
 
       document.getElementById('tbodyStats').innerHTML = list.map(x => `
         <tr>
-          <td><strong style="color:var(--gold); font-size:1rem;">${x.so}</strong></td>
+          <td><strong style="color:var(--gold); font-size:0.95rem;">${x.so}</strong></td>
           <td>${x.loto_lan} lần</td>
           <td>${x.de_lan} lần</td>
           <td>${x.gan_hien_tai} ngày</td>
@@ -591,18 +663,39 @@
       `).join('');
     }
 
+    function renderSymList() {
+      const onlyActive = document.getElementById('chkSymActive').checked;
+      const q = document.getElementById('filterSym').value.trim().toLowerCase();
+      filteredSym = (currentStats.bridges_sym || []).filter(b => {
+        if (onlyActive && b.thong <= 0) return false;
+        if (q && !b.ten_cau.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      document.getElementById('tbodyBridgeSym').innerHTML = filteredSym.map((b, idx) => `
+        <tr class="clickable-row" onclick="showSymTrace(${idx}, this)">
+          <td><strong>${b.ten_cau}</strong><div style="color:var(--muted); font-size:0.76rem;">Từ số: ${b.tu_so}</div></td>
+          <td>${b.thong > 0 ? `<span class="badge-hit">${b.thong} ngày</span>` : `<span class="badge-miss">0 ngày</span>`}</td>
+          <td>${(b.bt_1 > 0 || b.bt_2 > 0) ? `<span class="badge-lon">${b.bt_info}</span>` : `<span class="badge-miss">0n</span>`}</td>
+          <td><strong style="color:var(--gold);">${b.du_bao}</strong></td>
+          <td>${b.ty_le}%</td>
+        </tr>
+      `).join('');
+      if (filteredSym.length > 0) showSymTrace(0, document.querySelector('#tbodyBridgeSym tr'));
+    }
+
     function renderBridges() {
+      renderSymList();
+
       const p = currentStats.pascal || {};
       if (p.steps) {
         document.getElementById('pascalHeader').textContent =
-          `Từ kỳ ${p.ngay}: ĐB ${p.db} + G1 ${p.g1} → Bạch thủ: ${p.bach_thu} | Song thủ: ${p.song_thu}`;
+          `Kỳ ${p.ngay}: ĐB ${p.db} + G1 ${p.g1} → Bạch thủ: ${p.bach_thu} | Song thủ: ${p.song_thu}`;
         document.getElementById('pascalTriangle').innerHTML = p.steps.map((s, idx) =>
           idx === p.steps.length - 1 ? `<div class="pascal-final">${s}</div>` : `<div>${s}</div>`
         ).join('');
         document.getElementById('pascalSummary').innerHTML =
-          `Backtest ${p.total_tests} kỳ: Bạch thủ trúng <strong>${p.bt_hits}/${p.total_tests} (${p.bt_rate}%)</strong> • Song thủ trúng <strong>${p.st_hits}/${p.total_tests} (${p.st_rate}%)</strong>`;
+          `Backtest ${p.total_tests} kỳ: Bạch thủ <strong>${p.bt_hits}/${p.total_tests} (${p.bt_rate}%)</strong> • Song thủ <strong>${p.st_hits}/${p.total_tests} (${p.st_rate}%)</strong>`;
       }
-
       document.getElementById('tbodyPascal').innerHTML = (p.recent || []).map(r => {
         const cls = r.ket_qua.includes('Bạch') ? 'badge-hit' : (r.ket_qua.includes('Lộn') ? 'badge-lon' : 'badge-miss');
         return `<tr>
@@ -615,45 +708,35 @@
 
       const bt = currentStats.bridges_bt || [];
       document.getElementById('tbodyBridgeBT').innerHTML = bt.map((b, idx) => `
-        <tr class="clickable-row" onclick="showTrace('bt', ${idx})">
-          <td><strong>${b.thong} ngày</strong></td>
-          <td>${b.vi_tri_1}</td>
-          <td>${b.vi_tri_2}</td>
+        <tr class="clickable-row" onclick="showTrace('bt', ${idx}, this)">
+          <td><span class="badge-hit">${b.thong} ngày</span></td>
+          <td>${b.vi_tri_1} + ${b.vi_tri_2}</td>
           <td><strong style="color:var(--gold);">${b.du_bao}</strong></td>
         </tr>
       `).join('');
 
       const st = currentStats.bridges_st || [];
       document.getElementById('tbodyBridgeST').innerHTML = st.map((b, idx) => `
-        <tr class="clickable-row" onclick="showTrace('st', ${idx})">
-          <td><strong>${b.thong} ngày</strong></td>
+        <tr class="clickable-row" onclick="showTrace('st', ${idx}, this)">
+          <td><span class="badge-hit">${b.thong} ngày</span></td>
           <td><span class="badge-lon">${b.bt_info || '--'}</span></td>
-          <td>${b.vi_tri_1}</td>
-          <td>${b.vi_tri_2}</td>
+          <td>${b.vi_tri_1} + ${b.vi_tri_2}</td>
           <td><strong style="color:var(--sky);">${b.du_bao}</strong></td>
         </tr>
       `).join('');
 
-      const sym = currentStats.bridges_sym || [];
-      document.getElementById('tbodyBridgeSym').innerHTML = sym.map((b, idx) => `
-        <tr class="clickable-row" onclick="showSymTrace(${idx})">
-          <td><strong>${b.ten_cau}</strong></td>
-          <td>${b.thong > 0 ? `<span class="badge-hit">${b.thong} ngày</span>` : `<span class="badge-miss">0 ngày</span>`}</td>
-          <td>${(b.bt_1 > 0 || b.bt_2 > 0) ? `<span class="badge-lon">${b.bt_info}</span>` : `<span class="badge-miss">0n</span>`}</td>
-          <td>${b.tu_so}</td>
-          <td><strong style="color:var(--gold);">${b.du_bao}</strong></td>
-          <td>${b.hits}/${b.total} (${b.ty_le}%)</td>
-        </tr>
-      `).join('');
-
-      if (bt.length > 0) showTrace('bt', 0);
-      if (st.length > 0) showTrace('st', 0);
-      if (sym.length > 0) showSymTrace(0);
+      if (bt.length > 0) showTrace('bt', 0, document.querySelector('#tbodyBridgeBT tr'));
+      if (st.length > 0) showTrace('st', 0, document.querySelector('#tbodyBridgeST tr'));
     }
 
-    function showSymTrace(idx) {
-      const sym = currentStats.bridges_sym || [];
-      const b = sym[idx];
+    function markSelected(tbodyId, rowEl) {
+      document.querySelectorAll(`#${tbodyId} tr`).forEach(tr => tr.classList.remove('selected-row'));
+      if (rowEl) rowEl.classList.add('selected-row');
+    }
+
+    function showSymTrace(idx, rowEl) {
+      markSelected('tbodyBridgeSym', rowEl);
+      const b = filteredSym[idx];
       if (!b) return;
       const rows = (b.trace || []).map(t => `
         <tr>
@@ -665,19 +748,20 @@
         </tr>
       `).join('');
       document.getElementById('traceSym').innerHTML = `
-        <div style="margin-bottom:8px; color:var(--gold); font-weight:700;">
-          Lịch sử ${b.ten_cau} (${b.trace.length} ngày gần nhất • Song thủ thông ${b.thong} ngày • Bạch thủ: ${b.bt_info} • kỳ tới: ${b.du_bao})
+        <div class="card-title" style="color:var(--gold); margin-bottom:8px;">
+          ${b.ten_cau} • Song thủ: ${b.thong}n • Bạch thủ: ${b.bt_info} • Kỳ tới: ${b.du_bao}
         </div>
-        <div class="table-wrap" style="max-height:260px;">
+        <div class="table-wrap" style="max-height:52vh;">
           <table>
-            <thead><tr><th>Ngày soi</th><th>Từ số</th><th>Số ghép</th><th>Ngày về</th><th>Kết quả (nháy)</th></tr></thead>
+            <thead><tr><th>Soi</th><th>Từ số</th><th>Ghép</th><th>Về</th><th>Kết quả (nháy)</th></tr></thead>
             <tbody>${rows}</tbody>
           </table>
         </div>
       `;
     }
 
-    function showTrace(type, idx) {
+    function showTrace(type, idx, rowEl) {
+      markSelected(type === 'bt' ? 'tbodyBridgeBT' : 'tbodyBridgeST', rowEl);
       const list = type === 'bt' ? (currentStats.bridges_bt || []) : (currentStats.bridges_st || []);
       const b = list[idx];
       if (!b) return;
@@ -691,12 +775,12 @@
         </tr>
       `).join('');
       document.getElementById(targetId).innerHTML = `
-        <div style="margin-bottom:8px; color:var(--gold); font-weight:700;">
-          Lịch sử cầu ${b.vi_tri_1} + ${b.vi_tri_2} (${b.trace.length} ngày gần nhất • thông ${b.thong} ngày${b.bt_info ? ` • Bạch thủ: ${b.bt_info}` : ''} • dự báo: ${b.du_bao})
+        <div class="card-title" style="color:var(--gold); margin-bottom:8px;">
+          ${b.vi_tri_1} + ${b.vi_tri_2} • Thông ${b.thong}n${b.bt_info ? ` • BT: ${b.bt_info}` : ''} • Kỳ tới: ${b.du_bao}
         </div>
-        <div class="table-wrap" style="max-height:260px;">
+        <div class="table-wrap" style="max-height:52vh;">
           <table>
-            <thead><tr><th>Ngày soi</th><th>Số ghép</th><th>Ngày về</th><th>Kết quả (nháy)</th></tr></thead>
+            <thead><tr><th>Soi</th><th>Số ghép</th><th>Về</th><th>Kết quả (nháy)</th></tr></thead>
             <tbody>${rows}</tbody>
           </table>
         </div>
@@ -710,8 +794,6 @@
       renderTable();
     }
 
-    let isStaticMode = false;
-
     async function loadResults() {
       try {
         const res = await fetch('/api/results');
@@ -722,7 +804,7 @@
       } catch (_) {
         try {
           isStaticMode = true;
-          const csvBtn = document.querySelector('a[download="xsmb_200_ngay.csv"]');
+          const csvBtn = document.getElementById('btnCsv');
           if (csvBtn) csvBtn.href = './data/xsmb_200_ngay.csv';
           const res2 = await fetch('./data/payload.json?t=' + Date.now());
           if (!res2.ok) throw new Error('Không tải được payload.json');
@@ -743,7 +825,7 @@
           const res2 = await fetch('./data/payload.json?t=' + Date.now());
           const data2 = await res2.json();
           applyData(data2);
-          showToast('✅ Đã tải lại dữ liệu mới nhất từ GitHub!');
+          showToast('✅ Đã tải lại dữ liệu mới nhất!');
         } else {
           const res = await fetch('/api/update', { method: 'POST' });
           const data = await res.json();
@@ -755,7 +837,7 @@
         showToast('Lỗi cập nhật: ' + err.message, true);
       } finally {
         btn.disabled = false;
-        btn.textContent = '🔄 Cập nhật ngay';
+        btn.textContent = '🔄 Cập nhật';
       }
     }
 
