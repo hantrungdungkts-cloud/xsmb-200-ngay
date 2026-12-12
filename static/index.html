@@ -1544,6 +1544,7 @@
       const k3 = p.k3n || {};
       const symTop = (ins.top_sym_active || []).map(b => `<strong>${b.ten_cau}</strong> → ${b.du_bao} (${b.thong}n)`).join('; ');
       const bestBT = (ins.top_bt || [])[0];
+      const danLo10 = (ins.top_bt || []).slice(0, 10).map(x => x.so);
       const bestST = (ins.top_st || []).slice(0, 2);
       const daPre = ins.de_analysis || {};
       const d5 = daPre.dan_de_5 || (daPre.dan_de_10 || []).slice(0, 5);
@@ -1560,6 +1561,10 @@
           <div>
             • <strong style="color:var(--muted);">2 Cặp Song Thủ Lô đẹp:</strong>
             ${bestST.length ? bestST.map(s => `<span class="badge-lon" style="margin-right:6px;">${s.cap}</span><span style="color:var(--muted); font-size:0.76rem; margin-right:8px;">(${s.ti_le_hoi_tu}%)</span>`).join('') : '--'}
+          </div>
+          <div>
+            • <strong style="color:var(--muted);">Dàn Lô 10 số đẹp nhất:</strong>
+            <strong style="color:var(--gold); letter-spacing:1px;">${danLo10.join(' - ') || '--'}</strong>
           </div>
           <div>
             • <strong style="color:var(--muted);">Dàn Đề 10 số đẹp:</strong>
