@@ -1509,21 +1509,25 @@ def compute_stats_and_bridges(records):
             if num.strip():
                 top_bo_nums.add(num.strip())
 
+    bn_de_bonus = {}
+    for item in (soi_cau_de_data.get("bac_nho_de", {}).get("de_top") or []):
+        bn_de_bonus[item["so"]] = round(item.get("ty_le", 0) * 0.15, 2)
+
     dan_de_scores = []
     for i in range(100):
         s = f"{i:02d}"
-        sc = 0
+        sc = bn_de_bonus.get(s, 0.0)
         if s[0] in top_ch_set or s[1] in top_ch_set:
-            sc += 2
+            sc += 2.0
         if s[0] in top_dau_set:
-            sc += 2
+            sc += 2.0
         if s[1] in top_duoi_set:
-            sc += 2
+            sc += 2.0
         if str((int(s[0]) + int(s[1])) % 10) in top_tong_set:
-            sc += 2
+            sc += 2.0
         if s in top_bo_nums:
-            sc += 3
-        dan_de_scores.append((s, sc))
+            sc += 3.0
+        dan_de_scores.append((s, round(sc, 2)))
     dan_de_scores.sort(key=lambda x: x[1], reverse=True)
 
     insights_data["de_analysis"] = {
@@ -1533,7 +1537,10 @@ def compute_stats_and_bridges(records):
         "duoi": de_duoi_picks,
         "tong": de_tong_picks,
         "bo": de_bo_picks,
+        "dan_de_5": [x[0] for x in dan_de_scores[:5]],
         "dan_de_10": [x[0] for x in dan_de_scores[:10]],
+        "dan_de_20": [x[0] for x in dan_de_scores[:20]],
+        "dan_de_40": [x[0] for x in dan_de_scores[:40]],
     }
 
     return {

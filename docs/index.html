@@ -819,6 +819,14 @@
 
     <!-- TAB 4: INSIGHTS -->
     <div id="tabInsights" class="tab-pane">
+      <div class="card" style="margin-bottom:14px; border-color:rgba(251,191,36,0.45);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <div class="card-title" style="color:var(--gold); margin:0;">🎯 TỔNG KẾT CHỐT SỐ KỲ TỚI (SOI CẦU + BẠC NHỚ)</div>
+          <button class="btn-primary" style="padding:5px 12px; font-size:0.78rem;" onclick="fillChotFromInsights(); switchTab('tabChotSo', document.querySelectorAll('.tab-btn')[4]);">⚡ Đưa vào tab Chốt Số</button>
+        </div>
+        <div id="insightFinalSummary" style="font-size:0.86rem; line-height:1.65;">Đang tổng hợp...</div>
+      </div>
+
       <div class="card" style="margin-bottom:14px;">
         <div class="card-title">Nhận định tổng quan &amp; Xác suất tham khảo</div>
         <div id="insightSummary" style="font-size:0.88rem; line-height:1.6;">Đang phân tích...</div>
@@ -1535,6 +1543,36 @@
       const p = currentStats.pascal || {};
       const k3 = p.k3n || {};
       const symTop = (ins.top_sym_active || []).map(b => `<strong>${b.ten_cau}</strong> → ${b.du_bao} (${b.thong}n)`).join('; ');
+      const bestBT = (ins.top_bt || [])[0];
+      const bestST = (ins.top_st || []).slice(0, 2);
+      const daPre = ins.de_analysis || {};
+      const d5 = daPre.dan_de_5 || (daPre.dan_de_10 || []).slice(0, 5);
+      const d10 = daPre.dan_de_10 || [];
+      const d20 = daPre.dan_de_20 || [];
+      const d40 = daPre.dan_de_40 || [];
+
+      document.getElementById('insightFinalSummary').innerHTML = `
+        <div style="display:grid; gap:8px;">
+          <div>
+            • <strong style="color:var(--muted);">1 Bạch Thủ Lô đẹp:</strong>
+            ${bestBT ? `<span class="badge-hit" style="font-size:0.9rem;">${bestBT.so}</span> <span style="color:var(--muted); font-size:0.78rem;">(Hội tụ ${bestBT.ti_le_hoi_tu}%${bestBT.ti_le_bac_nho ? ` • Bạc nhớ ${bestBT.ti_le_bac_nho}%` : ''})</span>` : '--'}
+          </div>
+          <div>
+            • <strong style="color:var(--muted);">2 Cặp Song Thủ Lô đẹp:</strong>
+            ${bestST.length ? bestST.map(s => `<span class="badge-lon" style="margin-right:6px;">${s.cap}</span><span style="color:var(--muted); font-size:0.76rem; margin-right:8px;">(${s.ti_le_hoi_tu}%)</span>`).join('') : '--'}
+          </div>
+          <div>
+            • <strong style="color:var(--muted);">Dàn Đề 10 số đẹp:</strong>
+            <strong style="color:var(--danger); letter-spacing:1px;">${d10.join(' - ') || '--'}</strong>
+          </div>
+          <div style="border-top:1px dashed var(--border); padding-top:8px; margin-top:2px; display:grid; gap:6px; font-size:0.82rem;">
+            <div><strong style="color:var(--gold);">▸ Dàn Đề 5 số:</strong> <span>${d5.join(', ') || '--'}</span></div>
+            <div><strong style="color:var(--gold);">▸ Dàn Đề 10 số:</strong> <span>${d10.join(', ') || '--'}</span></div>
+            <div><strong style="color:var(--sky);">▸ Dàn Đề 20 số:</strong> <span>${d20.join(', ') || '--'}</span></div>
+            <div><strong style="color:var(--muted);">▸ Dàn Đề 40 số:</strong> <span style="color:var(--text);">${d40.join(', ') || '--'}</span></div>
+          </div>
+        </div>
+      `;
 
       document.getElementById('insightSummary').innerHTML = `
         <div>• <strong>Dữ liệu nền</strong>: Phân tích dựa trên kỳ mới nhất <strong>${ins.ky_moi_nhat || '--'}</strong> (ĐB đuôi <strong>${ins.de_moi_nhat || '--'}</strong>).</div>
@@ -1603,7 +1641,7 @@
       document.getElementById('de600Header').textContent =
         `👑 Nhận Định & Chốt Cầu Đề (${sd.oldest_date} → ${sd.newest_date} • ĐB mới nhất: ${sd.latest_de})`;
 
-      const deIns = (currentStats.insights || {}).de_insights || {};
+      const deIns = (currentStats.insights || {}).de_analysis || {};
       const topChams = (deIns.cham || []).slice(0, 3);
       const topBos = (deIns.bo || []).slice(0, 3);
       const dan10 = deIns.dan_de_10 || [];
@@ -2322,10 +2360,18 @@
         }
         const ranked = Object.keys(scores).sort((a, b) => scores[b] - scores[a]).slice(0, 10);
         const topScore = ranked.length ? scores[ranked[0]] : 1;
+        const ntMap = {};
+        numberTable.forEach(x => { ntMap[x.so] = x; });
         stats.insights = Object.assign({}, stats.insights, {
-          bach_thu: ranked.map(n => ({
+          ky_moi_nhat: latest.ngay || '',
+          de_moi_nhat: latest.de || '',
+          top_bt: ranked.map(n => ({
             so: n,
-            ty_le_du_doan: Math.min(88, Math.round(32 + (scores[n] / Math.max(1, topScore)) * 45)),
+            ti_le_hoi_tu: Math.min(88, Math.round(32 + (scores[n] / Math.max(1, topScore)) * 45)),
+            ti_le_bac_nho: '',
+            bac_nho_chi_tiet: '',
+            tan_suat: (ntMap[n] || {}).loto_lan || 0,
+            gan: (ntMap[n] || {}).gan_hien_tai || 0,
             ly_do: (reasons[n] || []).slice(0, 4).join(' • '),
           })),
         });
@@ -2734,14 +2780,14 @@
 
     function fillChotFromInsights() {
       const ins = currentStats.insights || {};
-      const bt = (ins.bach_thu || []).slice(0, 2).map(x => x.so);
-      const st = (ins.song_thu || []).slice(0, 2).map(x => x.cap.split('-')).flat();
+      const bt = (ins.top_bt || []).slice(0, 1).map(x => x.so);
+      const st = (ins.top_st || []).slice(0, 2).map(x => x.cap.split('-')).flat();
       const pool = [...new Set([...bt, ...st])].slice(0, 5);
       if (bt.length) chotLoList = [{ nums: bt, pts: 20 }];
       if (pool.length >= 2) {
         chotQuayList = [{ pool, combos: combineK(pool, 2), money: 50 }];
       }
-      const dan = ((ins.de_insights || {}).dan_de_10 || []);
+      const dan = ((ins.de_analysis || {}).dan_de_10 || []);
       if (dan.length) chotDeList = [{ nums: dan, money: 50 }];
       renderChotLists();
       renderChotSummary();
@@ -2749,7 +2795,7 @@
     }
 
     function fillDeDanFromInsights(toast = true) {
-      const dan = ((currentStats.insights || {}).de_insights || {}).dan_de_10 || [];
+      const dan = ((currentStats.insights || {}).de_analysis || {}).dan_de_10 || [];
       if (dan.length) {
         document.getElementById('inChotDeNums').value = dan.join(', ');
         previewDeDraft();
