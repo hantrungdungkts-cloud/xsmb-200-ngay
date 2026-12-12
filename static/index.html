@@ -683,43 +683,45 @@
 
       <!-- SUB 5: SOI CAU DE 600 NGAY -->
       <div id="subDe" class="sub-pane">
-        <div class="card" style="margin-bottom:14px;">
-          <div class="card-title" id="de600Header">Soi Cầu Đề &amp; Thống Kê ĐB (600 ngày)</div>
-          <div class="quick-stats-grid">
-            <div>
-              <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;">Top Đề về nhiều (600n):</div>
-              <div class="chip-list" id="de600Freq"></div>
+        <div class="card" style="margin-bottom:14px; border-color:rgba(16,185,129,0.4);">
+          <div class="card-title" id="de600Header" style="color:var(--accent);">👑 Nhận Định &amp; Chốt Cầu Đề (600 ngày)</div>
+          <div id="de600Concise" style="font-size:0.86rem; line-height:1.6;">Đang phân tích cầu Đề...</div>
+          <details style="margin-top:10px; border-top:1px dashed var(--border); padding-top:8px;">
+            <summary style="cursor:pointer; font-size:0.8rem; color:var(--muted); font-weight:600;">📊 Xem thêm thống kê phụ (Top Đề gan, Chạm, Tổng, 15 Bộ 600n)</summary>
+            <div class="quick-stats-grid" style="margin-top:10px;">
+              <div>
+                <div style="font-size:0.78rem; color:var(--muted); margin-bottom:4px;">Top Đề về nhiều (600n):</div>
+                <div class="chip-list" id="de600Freq"></div>
+              </div>
+              <div>
+                <div style="font-size:0.78rem; color:var(--muted); margin-bottom:4px;">Top Đề gan lâu nhất:</div>
+                <div class="chip-list" id="de600Gan"></div>
+              </div>
+              <div>
+                <div style="font-size:0.78rem; color:var(--muted); margin-bottom:4px;" id="de600BnSub">Bạc nhớ Đề 600n:</div>
+                <div class="chip-list" id="de600Bn"></div>
+              </div>
+              <div>
+                <div style="font-size:0.78rem; color:var(--muted); margin-bottom:4px;">Tần suất Chạm ĐB (0–9):</div>
+                <div class="chip-list" id="de600Cham"></div>
+              </div>
+              <div>
+                <div style="font-size:0.78rem; color:var(--muted); margin-bottom:4px;">Tần suất Tổng ĐB (0–9):</div>
+                <div class="chip-list" id="de600Tong"></div>
+              </div>
+              <div>
+                <div style="font-size:0.78rem; color:var(--muted); margin-bottom:4px;">15 Bộ Đề (600n):</div>
+                <div class="chip-list" id="de600Bo"></div>
+              </div>
             </div>
-            <div>
-              <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;">Top Đề gan lâu nhất:</div>
-              <div class="chip-list" id="de600Gan"></div>
-            </div>
-            <div>
-              <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;" id="de600BnSub">Bạc nhớ Đề 600n:</div>
-              <div class="chip-list" id="de600Bn"></div>
-            </div>
-          </div>
-          <div class="quick-stats-grid" style="margin-top:12px;">
-            <div>
-              <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;">Tần suất Chạm ĐB (0–9):</div>
-              <div class="chip-list" id="de600Cham"></div>
-            </div>
-            <div>
-              <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;">Tần suất Tổng ĐB (0–9):</div>
-              <div class="chip-list" id="de600Tong"></div>
-            </div>
-            <div>
-              <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;">15 Bộ Đề (600n):</div>
-              <div class="chip-list" id="de600Bo"></div>
-            </div>
-          </div>
+          </details>
         </div>
 
         <div class="split-layout" style="margin-bottom:14px;">
           <div class="table-wrap" style="max-height:52vh;">
             <table>
               <thead>
-                <tr><th>Cầu Bộ Đề (600n)</th><th>Thông</th><th>Bộ kỳ tới</th><th>% 600n</th></tr>
+                <tr><th>Top Cầu Bộ Đề chuẩn</th><th>Thông</th><th>Bộ kỳ tới</th><th>% 600n</th></tr>
               </thead>
               <tbody id="tbodyBridgeBo"></tbody>
             </table>
@@ -731,7 +733,7 @@
           <div class="table-wrap" style="max-height:48vh;">
             <table>
               <thead>
-                <tr><th>Cầu Chạm ĐB (600n)</th><th>Thông</th><th>Chạm kỳ tới</th><th>% 600n</th></tr>
+                <tr><th>Top Cầu Chạm ĐB chuẩn</th><th>Thông</th><th>Chạm kỳ tới</th><th>% 600n</th></tr>
               </thead>
               <tbody id="tbodyBridgeCham"></tbody>
             </table>
@@ -1599,12 +1601,43 @@
       const sd = currentStats.soi_cau_de || {};
       if (!sd.count) return;
       document.getElementById('de600Header').textContent =
-        `Soi Cầu Đề & Thống Kê ĐB (${sd.oldest_date} → ${sd.newest_date} • ${sd.count} ngày • ĐB mới nhất: ${sd.latest_de})`;
+        `👑 Nhận Định & Chốt Cầu Đề (${sd.oldest_date} → ${sd.newest_date} • ĐB mới nhất: ${sd.latest_de})`;
+
+      const deIns = (currentStats.insights || {}).de_insights || {};
+      const topChams = (deIns.cham || []).slice(0, 3);
+      const topBos = (deIns.bo || []).slice(0, 3);
+      const dan10 = deIns.dan_de_10 || [];
+      const bBo = (sd.bridges_bo || []).slice(0, 12);
+      const bCham = (sd.bridges_cham || []).slice(0, 12);
+      const bn = sd.bac_nho_de || {};
+      const bnTop = (bn.de_top || []).slice(0, 4).map(x => `<strong>${x.so}</strong> (${x.ty_le}%)`).join(', ');
+
+      document.getElementById('de600Concise').innerHTML = `
+        <div style="display:grid; gap:8px;">
+          <div>
+            <span style="color:var(--muted);">• Chạm Đề trọng tâm:</span>
+            ${topChams.map(c => `<span class="badge-hit" style="margin-right:4px;">Chạm ${c.cham} (${c.ty_le}%)</span>`).join('') || '--'}
+          </div>
+          <div>
+            <span style="color:var(--muted);">• Bộ Đề sáng nhất:</span>
+            ${topBos.map(b => `<span class="badge-lon" style="margin-right:4px;">Bộ ${b.bo} (${b.ty_le}%)</span>`).join('') || '--'}
+          </div>
+          <div>
+            <span style="color:var(--muted);">• Dàn Đề tinh gọn (10 số):</span>
+            <strong style="color:var(--gold); letter-spacing:1px;">${dan10.join(' - ') || '--'}</strong>
+          </div>
+          <div style="font-size:0.8rem; color:var(--muted);">
+            • Cầu Bộ dài nhất: <strong style="color:var(--text);">${bBo[0] ? `${bBo[0].vi_tri_1}+${bBo[0].vi_tri_2} (${bBo[0].thong}n → ${bBo[0].du_bao})` : '--'}</strong>
+            &nbsp;|&nbsp; Cầu Chạm dài nhất: <strong style="color:var(--text);">${bCham[0] ? `${bCham[0].vi_tri} (${bCham[0].thong}n → Chạm ${bCham[0].du_bao})` : '--'}</strong>
+          </div>
+          ${bnTop ? `<div style="font-size:0.8rem; color:var(--muted);">• Bạc nhớ Đề sau ${sd.latest_de}: ${bnTop}</div>` : ''}
+        </div>
+      `;
+
       document.getElementById('de600Freq').innerHTML = (sd.top_de_freq || []).slice(0, 8)
         .map(x => `<span class="chip"><strong>${x.so}</strong> (${x.so_lan} lần)</span>`).join('');
       document.getElementById('de600Gan').innerHTML = (sd.top_de_gan || []).slice(0, 8)
         .map(x => `<span class="chip"><strong>${x.so}</strong> (${x.gan}n • max ${x.max_gan}n)</span>`).join('');
-      const bn = sd.bac_nho_de || {};
       document.getElementById('de600BnSub').textContent = `Bạc nhớ Đề 600n sau ĐB ${sd.latest_de} (${bn.n || 0} lần):`;
       document.getElementById('de600Bn').innerHTML = (bn.de_top || []).slice(0, 6)
         .map(x => `<span class="chip"><strong>${x.so}</strong> (${x.so_lan}/${bn.n} • ${x.ty_le}%)</span>`).join('');
@@ -1615,7 +1648,6 @@
       document.getElementById('de600Bo').innerHTML = (sd.bo_stats || []).slice(0, 8)
         .map(x => `<span class="chip">Bộ <strong>${x.bo}</strong>: ${x.so_lan} (gan ${x.gan}n)</span>`).join('');
 
-      const bBo = sd.bridges_bo || [];
       document.getElementById('tbodyBridgeBo').innerHTML = bBo.map((b, idx) => `
         <tr class="clickable-row" onclick="showBoTrace(${idx}, this, true)">
           <td><strong>${b.vi_tri_1} + ${b.vi_tri_2}</strong></td>
@@ -1626,7 +1658,6 @@
       `).join('');
       if (bBo.length > 0) showBoTrace(0, document.querySelector('#tbodyBridgeBo tr'), false);
 
-      const bCham = sd.bridges_cham || [];
       document.getElementById('tbodyBridgeCham').innerHTML = bCham.map((b, idx) => `
         <tr class="clickable-row" onclick="showChamTrace(${idx}, this, true)">
           <td><strong>${b.vi_tri}</strong></td>
