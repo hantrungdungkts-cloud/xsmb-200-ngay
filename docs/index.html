@@ -1040,25 +1040,11 @@
       return Array.from(map.values()).sort((a, b) => toTime(b.ngay) - toTime(a.ngay));
     }
 
-    function applyData(data) {
-      allRecords = mergeExtraRecords(data.records || []);
-      currentStats = data.stats || {};
-      const meta = data.meta || {};
-      const newestShown = allRecords.length ? allRecords[0].ngay : (meta.newest_date || '--');
-
+    function renderAllViews(meta) {
+      const m = meta || {};
+      const newestShown = allRecords.length ? allRecords[0].ngay : (m.newest_date || '--');
       document.getElementById('metaLine').textContent =
-        `${meta.oldest_date || '--'} → ${newestShown} (${allRecords.length || meta.count || 0} kỳ) • Cập nhật: ${meta.last_updated || '--'}`;
-
-      if (allRecords.length > 0) {
-        renderLiveBoard({
-          ngay: allRecords[0].ngay,
-          thu: allRecords[0].thu,
-          prizes: allRecords[0].prizes,
-          total_got: 27,
-          is_today: false,
-          is_complete: true,
-        });
-      }
+        `${m.oldest_date || '--'} → ${newestShown} (${allRecords.length || m.count || 0} kỳ) • Cập nhật: ${m.last_updated || '--'}`;
 
       document.getElementById('topDe').innerHTML = (currentStats.top_de || []).slice(0, 6)
         .map(x => `<span class="chip"><strong>${x.so}</strong> (${x.so_lan})</span>`).join('');
@@ -1080,6 +1066,29 @@
       renderDe10Nam();
       renderInsights();
       if (typeof renderChotSummary === 'function') renderChotSummary();
+    }
+
+    let lastLoadedMeta = {};
+
+    function applyData(data) {
+      allRecords = mergeExtraRecords(data.records || []);
+      currentStats = data.stats || {};
+      lastLoadedMeta = data.meta || {};
+      if (allRecords.length && lastLoadedMeta.newest_date && allRecords[0].ngay !== lastLoadedMeta.newest_date) {
+        currentStats = recomputeStatsClientSide(allRecords, currentStats);
+      }
+
+      if (allRecords.length > 0) {
+        renderLiveBoard({
+          ngay: allRecords[0].ngay,
+          thu: allRecords[0].thu,
+          prizes: allRecords[0].prizes,
+          total_got: 27,
+          is_today: false,
+          is_complete: true,
+        });
+      }
+      renderAllViews(lastLoadedMeta);
     }
 
     function formatPrizeCell(text, q, wrap = false) {
@@ -1959,6 +1968,340 @@
       throw new Error('Không kết nối được ketqua.vn');
     }
 
+    function recomputeStatsClientSide(records, baseStats) {
+      if (!records || records.length < 2) return baseStats;
+      const stats = Object.assign({}, baseStats || {});
+      const chrono = [...records].slice(0, 200).reverse();
+      const nDays = chrono.length;
+      const PRIZE_ORDER = ['ĐB', 'G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7'];
+      const shortD = (s) => (s && s.length >= 5) ? s.slice(0, 5) : (s || '');
+      const fmtHits = (nums, cntMap) => {
+        const parts = [];
+        const seen = new Set();
+        nums.forEach(n => {
+          if (seen.has(n)) return;
+          seen.add(n);
+          if (cntMap[n]) parts.push(`${n} (${cntMap[n]} nháy)`);
+        });
+        return parts.length ? parts.join(', ') : 'Gãy';
+      };
+
+      // 1. Thống kê 00-99, top_de, top_loto, top_gan, dau_de, duoi_de
+      const lotoTotal = {};
+      const deTotal = {};
+      const dauTotal = {};
+      const duoiTotal = {};
+      const daySets = [];
+      const dayCounters = [];
+      chrono.forEach(r => {
+        const cnt = {};
+        const set = new Set();
+        (r.loto || []).forEach(x => {
+          cnt[x] = (cnt[x] || 0) + 1;
+          set.add(x);
+          lotoTotal[x] = (lotoTotal[x] || 0) + 1;
+        });
+        daySets.push(set);
+        dayCounters.push(cnt);
+        if (r.de && r.de.length === 2) {
+          deTotal[r.de] = (deTotal[r.de] || 0) + 1;
+          dauTotal[r.de[0]] = (dauTotal[r.de[0]] || 0) + 1;
+          duoiTotal[r.de[1]] = (duoiTotal[r.de[1]] || 0) + 1;
+        }
+      });
+
+      const numberTable = [];
+      for (let i = 0; i < 100; i++) {
+        const num = String(i).padStart(2, '0');
+        let ganCur = nDays;
+        for (let idx = 0; idx < nDays; idx++) {
+          if (daySets[nDays - 1 - idx].has(num)) { ganCur = idx; break; }
+        }
+        let maxGan = 0, runGan = 0;
+        for (let k = 0; k < nDays; k++) {
+          if (daySets[k].has(num)) { if (runGan > maxGan) maxGan = runGan; runGan = 0; }
+          else runGan++;
+        }
+        if (runGan > maxGan) maxGan = runGan;
+        numberTable.push({
+          so: num,
+          loto_lan: lotoTotal[num] || 0,
+          de_lan: deTotal[num] || 0,
+          gan_hien_tai: ganCur,
+          gan_cuc_dai: maxGan,
+        });
+      }
+      stats.number_table = numberTable;
+      stats.top_de = [...numberTable].sort((a, b) => b.de_lan - a.de_lan).slice(0, 12).map(x => ({ so: x.so, so_lan: x.de_lan }));
+      stats.top_loto = [...numberTable].sort((a, b) => b.loto_lan - a.loto_lan).slice(0, 12).map(x => ({ so: x.so, so_lan: x.loto_lan }));
+      stats.top_gan = [...numberTable].sort((a, b) => b.gan_hien_tai - a.gan_hien_tai).slice(0, 12).map(x => ({ so: x.so, ngay_chua_ve: x.gan_hien_tai }));
+      stats.dau_de = Array.from({ length: 10 }, (_, d) => ({ so: String(d), so_lan: dauTotal[String(d)] || 0 }));
+      stats.duoi_de = Array.from({ length: 10 }, (_, d) => ({ so: String(d), so_lan: duoiTotal[String(d)] || 0 }));
+
+      // 2. Cầu Pascal mới nhất
+      const calcPascal = (db, g1) => {
+        let row = (db + g1).split('').map(Number);
+        const steps = [row.join('')];
+        while (row.length > 2) {
+          const next = [];
+          for (let i = 0; i < row.length - 1; i++) next.push((row[i] + row[i + 1]) % 10);
+          row = next;
+          steps.push(row.join(''));
+        }
+        return { res: steps[steps.length - 1], steps };
+      };
+      const latest = chrono[nDays - 1];
+      const lDb = (latest.prizes && latest.prizes['ĐB'] && latest.prizes['ĐB'][0]) || '';
+      const lG1 = (latest.prizes && latest.prizes['G1'] && latest.prizes['G1'][0]) || '';
+      if (lDb && lG1) {
+        const pc = calcPascal(lDb, lG1);
+        const bt = pc.res;
+        const rev = bt[1] + bt[0];
+        const prevPascal = stats.pascal || {};
+        stats.pascal = Object.assign({}, prevPascal, {
+          ngay: latest.ngay,
+          db: lDb,
+          g1: lG1,
+          steps: pc.steps,
+          bach_thu: bt,
+          song_thu: `${bt} - ${rev}`,
+        });
+      }
+
+      // 3. Cầu Đối Xứng (49 cầu)
+      const extractSym = (rec) => {
+        const groups = [];
+        const prizes = rec.prizes || {};
+        ['ĐB', 'G1', 'G2', 'G3', 'G4', 'G5', 'G6'].forEach(p => {
+          const vals = prizes[p] || [];
+          vals.forEach((num, idx) => {
+            const tag = vals.length === 1 ? p : `${p}.${idx + 1}`;
+            if (num.length === 5) {
+              groups.push([`${tag} (ngoài: 1-5)`, [num[0] + num[4], num[4] + num[0]], num]);
+              groups.push([`${tag} (trong: 2-4)`, [num[1] + num[3], num[3] + num[1]], num]);
+            } else if (num.length === 4) {
+              groups.push([`${tag} (ngoài: 1-4)`, [num[0] + num[3], num[3] + num[0]], num]);
+              groups.push([`${tag} (trong: 2-3)`, [num[1] + num[2], num[2] + num[1]], num]);
+            } else if (num.length === 3) {
+              groups.push([`${tag} (1-3)`, [num[0] + num[2], num[2] + num[0]], num]);
+            }
+          });
+        });
+        const g7 = prizes['G7'] || [];
+        if (g7.length === 4 && g7.every(x => x.length === 2)) {
+          const pairs = [
+            ['G7.1-G7.2 (1-4)', g7[0][0] + g7[1][1], g7[1][1] + g7[0][0], `${g7[0]}-${g7[1]}`],
+            ['G7.1-G7.2 (2-3)', g7[0][1] + g7[1][0], g7[1][0] + g7[0][1], `${g7[0]}-${g7[1]}`],
+            ['G7.2-G7.3 (1-4)', g7[1][0] + g7[2][1], g7[2][1] + g7[1][0], `${g7[1]}-${g7[2]}`],
+            ['G7.2-G7.3 (2-3)', g7[1][1] + g7[2][0], g7[2][0] + g7[1][1], `${g7[1]}-${g7[2]}`],
+            ['G7.3-G7.4 (1-4)', g7[2][0] + g7[3][1], g7[3][1] + g7[2][0], `${g7[2]}-${g7[3]}`],
+            ['G7.3-G7.4 (2-3)', g7[2][1] + g7[3][0], g7[3][0] + g7[2][1], `${g7[2]}-${g7[3]}`],
+          ];
+          pairs.forEach(([name, c1, c2, raw]) => groups.push([name, [c1, c2], raw]));
+        }
+        return groups;
+      };
+
+      const symMaps = chrono.map(rec => {
+        const m = {};
+        extractSym(rec).forEach(([name, pair, raw]) => { m[name] = { pair, raw }; });
+        return m;
+      });
+      const latestSym = extractSym(chrono[nDays - 1]);
+      const bridgesSym = [];
+      latestSym.forEach(([name, latestPair, latestRaw]) => {
+        let sSym = 0, t = nDays - 2;
+        while (t >= 0 && symMaps[t][name]) {
+          const pr = symMaps[t][name].pair;
+          if (daySets[t + 1].has(pr[0]) || daySets[t + 1].has(pr[1])) { sSym++; t--; } else break;
+        }
+        let bt1 = 0, t1 = nDays - 2;
+        while (t1 >= 0 && symMaps[t1][name]) {
+          if (daySets[t1 + 1].has(symMaps[t1][name].pair[0])) { bt1++; t1--; } else break;
+        }
+        let bt2 = 0, t2 = nDays - 2;
+        while (t2 >= 0 && symMaps[t2][name]) {
+          if (daySets[t2 + 1].has(symMaps[t2][name].pair[1])) { bt2++; t2--; } else break;
+        }
+        let hits = 0, total = 0;
+        for (let k = 0; k < nDays - 1; k++) {
+          if (symMaps[k][name]) {
+            total++;
+            const pr = symMaps[k][name].pair;
+            if (daySets[k + 1].has(pr[0]) || daySets[k + 1].has(pr[1])) hits++;
+          }
+        }
+        const tyLe = Math.round((hits / Math.max(1, total)) * 1000) / 10;
+        const btDir = bt1 >= bt2 ? 0 : 1;
+        const traceStart = Math.max(0, Math.min(nDays - 1 - Math.max(sSym, bt1, bt2), nDays - 31));
+        const trace = [];
+        for (let k = nDays - 2; k >= traceStart; k--) {
+          if (symMaps[k][name]) {
+            const { pair, raw } = symMaps[k][name];
+            const btNum = pair[btDir];
+            trace.push({
+              ngay_soi: shortD(chrono[k].ngay),
+              tu_so: raw,
+              so_ghep: `${pair[0]}-${pair[1]}`,
+              bach_thu: btNum,
+              ngay_ve: shortD(chrono[k + 1].ngay),
+              ve_so: fmtHits(pair, dayCounters[k + 1]),
+              ve_bt: fmtHits([btNum], dayCounters[k + 1]),
+            });
+          }
+        }
+        bridgesSym.push({
+          ten_cau: name,
+          thong: sSym,
+          tu_so: latestRaw,
+          du_bao: `${latestPair[0]} - ${latestPair[1]}`,
+          bt_1: bt1,
+          bt_2: bt2,
+          bt_info: `${latestPair[0]}: ${bt1}n | ${latestPair[1]}: ${bt2}n`,
+          hits,
+          total,
+          ty_le: tyLe,
+          next_st_pct: tyLe,
+          next_st_detail: `Cầu này ăn ${hits}/${total} ngày (${total}n)`,
+          trace,
+        });
+      });
+      bridgesSym.sort((a, b) => (b.thong - a.thong) || (b.ty_le - a.ty_le));
+      stats.bridges_sym = bridgesSym;
+
+      // 4. Cầu Song Thủ & Cầu Bạch Thủ (107 vị trí)
+      const allDigits = [];
+      let labels = [];
+      chrono.forEach((rec, rIdx) => {
+        const digits = [];
+        const lbls = [];
+        PRIZE_ORDER.forEach(p => {
+          const vals = (rec.prizes && rec.prizes[p]) || [];
+          vals.forEach((num, idx) => {
+            const tag = vals.length === 1 ? p : `${p}.${idx + 1}`;
+            for (let d = 0; d < num.length; d++) {
+              digits.push(num[d]);
+              if (rIdx === nDays - 1) lbls.push(`${tag}[${d + 1}]`);
+            }
+          });
+        });
+        allDigits.push(digits);
+        if (rIdx === nDays - 1) labels = lbls;
+      });
+      const M = labels.length;
+      const activeSt = [];
+      for (let i = 0; i < M; i++) {
+        for (let j = i + 1; j < M; j++) {
+          let curS = 0, curB1 = 0, curB2 = 0, stHits = 0, b1Hits = 0, b2Hits = 0, pairDays = 0;
+          for (let k = 0; k < nDays - 1; k++) {
+            if (allDigits[k].length <= j) { curS = curB1 = curB2 = 0; continue; }
+            pairDays++;
+            const c1 = allDigits[k][i] + allDigits[k][j];
+            const c2 = allDigits[k][j] + allDigits[k][i];
+            const h1 = daySets[k + 1].has(c1);
+            const h2 = daySets[k + 1].has(c2);
+            const hSt = h1 || h2;
+            if (hSt) stHits++;
+            if (h1) b1Hits++;
+            if (h2) b2Hits++;
+            curS = hSt ? curS + 1 : 0;
+            curB1 = h1 ? curB1 + 1 : 0;
+            curB2 = h2 ? curB2 + 1 : 0;
+          }
+          const btMax = Math.max(curB1, curB2);
+          if (curS >= 5 || btMax >= 4) {
+            const p1 = allDigits[nDays - 1][i] + allDigits[nDays - 1][j];
+            const p2 = allDigits[nDays - 1][j] + allDigits[nDays - 1][i];
+            const btDir = curB1 >= curB2 ? 1 : 2;
+            const btPred = btDir === 1 ? p1 : p2;
+            const btHits = btDir === 1 ? b1Hits : b2Hits;
+            const traceStart = Math.max(0, Math.min(nDays - 1 - Math.max(curS, btMax), nDays - 31));
+            const trace = [];
+            for (let k = nDays - 2; k >= traceStart; k--) {
+              if (allDigits[k].length <= j) continue;
+              const c1 = allDigits[k][i] + allDigits[k][j];
+              const c2 = allDigits[k][j] + allDigits[k][i];
+              const btNum = btDir === 1 ? c1 : c2;
+              trace.push({
+                ngay_soi: shortD(chrono[k].ngay),
+                so_ghep: `${c1}-${c2}`,
+                bach_thu: btNum,
+                ngay_ve: shortD(chrono[k + 1].ngay),
+                ve_so: fmtHits([c1, c2], dayCounters[k + 1]),
+                ve_bt: fmtHits([btNum], dayCounters[k + 1]),
+              });
+            }
+            const stRate = Math.round((stHits / Math.max(1, pairDays)) * 1000) / 10;
+            const btRate = Math.round((btHits / Math.max(1, pairDays)) * 1000) / 10;
+            activeSt.push({
+              thong: curS,
+              bt_max: btMax,
+              bt_pred: btPred,
+              vi_tri_1: labels[i],
+              vi_tri_2: labels[j],
+              du_bao: `${p1} - ${p2}`,
+              bt_1: curB1,
+              bt_2: curB2,
+              bt_info: `${p1}: ${curB1}n | ${p2}: ${curB2}n`,
+              next_st_pct: stRate,
+              next_st_detail: `Cặp này ăn ${stHits}/${pairDays} ngày (${pairDays}n)`,
+              next_bt_pct: btRate,
+              next_bt_detail: `Chiều ${btPred} ăn ${btHits}/${pairDays} ngày (${pairDays}n)`,
+              trace,
+            });
+          }
+        }
+      }
+      activeSt.sort((a, b) => (b.thong - a.thong) || (b.bt_max - a.bt_max));
+      stats.bridges_st = activeSt.slice(0, 40);
+
+      // 5. Cập nhật Bạc nhớ & Nhận định cơ bản cho kỳ mới nhất
+      if (stats.bac_nho) {
+        stats.bac_nho = Object.assign({}, stats.bac_nho, {
+          latest_de: latest.de || '',
+          latest_dau: latest.de ? latest.de[0] : '',
+          latest_duoi: latest.de ? latest.de[1] : '',
+          latest_loto: latest.loto || [],
+        });
+      }
+      if (stats.insights) {
+        const scores = {};
+        const reasons = {};
+        const addScore = (n, pts, rsn) => {
+          scores[n] = (scores[n] || 0) + pts;
+          if (!reasons[n]) reasons[n] = [];
+          reasons[n].push(rsn);
+        };
+        bridgesSym.forEach(b => {
+          if (b.thong >= 1) {
+            const [p1, p2] = b.du_bao.split(' - ');
+            addScore(p1, 6 * b.thong, `ĐX ${b.ten_cau} (${b.thong}n)`);
+            if (p2 !== p1) addScore(p2, 6 * b.thong, `ĐX ${b.ten_cau} (${b.thong}n)`);
+          }
+        });
+        activeSt.slice(0, 25).forEach(b => {
+          const [p1, p2] = b.du_bao.split(' - ');
+          addScore(p1, 2.5 * b.thong, `ST ${b.vi_tri_1}+${b.vi_tri_2} (${b.thong}n)`);
+          if (p2 !== p1) addScore(p2, 2.5 * b.thong, `ST ${b.vi_tri_1}+${b.vi_tri_2} (${b.thong}n)`);
+          if (b.bt_max >= 5 && b.bt_pred) addScore(b.bt_pred, 4 * b.bt_max, `BT ${b.vi_tri_1}+${b.vi_tri_2} (${b.bt_max}n)`);
+        });
+        if (stats.pascal && stats.pascal.bach_thu) {
+          const pb = stats.pascal.bach_thu;
+          addScore(pb, 8, `Pascal BT (${pb})`);
+        }
+        const ranked = Object.keys(scores).sort((a, b) => scores[b] - scores[a]).slice(0, 10);
+        const topScore = ranked.length ? scores[ranked[0]] : 1;
+        stats.insights = Object.assign({}, stats.insights, {
+          bach_thu: ranked.map(n => ({
+            so: n,
+            ty_le_du_doan: Math.min(88, Math.round(32 + (scores[n] / Math.max(1, topScore)) * 45)),
+            ly_do: (reasons[n] || []).slice(0, 4).join(' • '),
+          })),
+        });
+      }
+      return stats;
+    }
+
     function saveCompleteLiveToRecords(live) {
       if (!live || !live.is_complete || !live.ngay) return false;
       if (allRecords.some(r => r.ngay === live.ngay)) return false;
@@ -1990,8 +2333,8 @@
         localStorage.setItem(EXTRA_RECORDS_KEY, JSON.stringify(extra));
       } catch (_) {}
       allRecords = mergeExtraRecords(allRecords);
-      renderTable();
-      if (typeof renderChotSummary === 'function') renderChotSummary();
+      currentStats = recomputeStatsClientSide(allRecords, currentStats);
+      renderAllViews(lastLoadedMeta);
       return true;
     }
 
