@@ -1574,47 +1574,77 @@ def load_data():
 
 
 def fetch_live_today():
-    """Lấy bảng kết quả trực tiếp mới nhất từ ketqua.vn/so-ket-qua."""
+    """Lấy bảng kết quả trực tiếp mới nhất từ ketqua.vn/so-ket-qua (dự phòng ketqua16.net)."""
     ctx = ssl.create_default_context()
     ctx.check_hostname = False
     ctx.verify_mode = ssl.CERT_NONE
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
     }
-    req = urllib.request.Request("https://ketqua.vn/so-ket-qua", headers=headers)
-    with urllib.request.urlopen(req, timeout=15, context=ctx) as resp:
-        html = resp.read().decode("utf-8", errors="ignore")
-
-    soup = BeautifulSoup(html, "html.parser")
-    book = soup.select_one(".result-book")
-    if not book:
-        raise RuntimeError("Không tìm thấy bảng kết quả trực tiếp")
-    table = book.select_one("table")
-    header_text = table.get_text(" ", strip=True)
-    m_date = re.search(r"XSMB\s+(Thứ\s+\d+|Chủ\s+Nhật),\s*(\d{2}/\d{2}/\d{4})", header_text, re.I)
-    if m_date:
-        weekday = m_date.group(1).strip()
-        date_str = m_date.group(2).strip()
-    else:
-        m_fb = re.search(r"(\d{2}/\d{2}/\d{4})", header_text)
-        date_str = m_fb.group(1) if m_fb else datetime.datetime.now().strftime("%d/%m/%Y")
-        weekday = ""
-
     prizes = {k: [] for k in EXPECTED_COUNTS}
     ma_db = ""
-    current_prize = None
-    for tr in table.select("tr"):
-        cells = [c.get_text(" ", strip=True) for c in tr.select("th, td")]
-        if not cells:
-            continue
-        first = cells[0]
-        if first in EXPECTED_COUNTS:
-            current_prize = first
-            prizes[current_prize].extend([x for x in cells[1:] if re.fullmatch(r"\d+", x)])
-        elif current_prize is not None and all(re.fullmatch(r"\d+", c) for c in cells):
-            prizes[current_prize].extend(cells)
-        elif len(cells) == 1 and ("ML" in first or "-" in first) and "XSMB" not in first:
-            ma_db = first
+    weekday = ""
+    date_str = ""
+
+    try:
+        req = urllib.request.Request("https://ketqua.vn/so-ket-qua", headers=headers)
+        with urllib.request.urlopen(req, timeout=12, context=ctx) as resp:
+            html = resp.read().decode("utf-8", errors="ignore")
+        soup = BeautifulSoup(html, "html.parser")
+        book = soup.select_one(".result-book")
+        if not book:
+            raise RuntimeError("No .result-book on ketqua.vn")
+        table = book.select_one("table")
+        header_text = table.get_text(" ", strip=True)
+        m_date = re.search(r"XSMB\s+(Thứ\s+\d+|Chủ\s+Nhật),\s*(\d{2}/\d{2}/\d{4})", header_text, re.I)
+        if m_date:
+            weekday = m_date.group(1).strip()
+            date_str = m_date.group(2).strip()
+        else:
+            m_fb = re.search(r"(\d{2}/\d{2}/\d{4})", header_text)
+            date_str = m_fb.group(1) if m_fb else datetime.datetime.now().strftime("%d/%m/%Y")
+        current_prize = None
+        for tr in table.select("tr"):
+            cells = [c.get_text(" ", strip=True) for c in tr.select("th, td")]
+            if not cells:
+                continue
+            first = cells[0]
+            if first in EXPECTED_COUNTS:
+                current_prize = first
+                prizes[current_prize].extend([x for x in cells[1:] if re.fullmatch(r"\d+", x)])
+            elif current_prize is not None and all(re.fullmatch(r"\d+", c) for c in cells):
+                prizes[current_prize].extend(cells)
+            elif len(cells) == 1 and ("ML" in first or "-" in first) and "XSMB" not in first:
+                ma_db = first
+    except Exception:
+        # Fallback: ketqua16.net
+        req2 = urllib.request.Request("https://ketqua16.net", headers=headers)
+        with urllib.request.urlopen(req2, timeout=12, context=ctx) as resp2:
+            html2 = resp2.read().decode("utf-8", errors="ignore")
+        soup2 = BeautifulSoup(html2, "html.parser")
+        tbl2 = soup2.select_one("#result_tab_mb")
+        if not tbl2:
+            raise RuntimeError("Không tìm thấy bảng kết quả trực tiếp")
+        full_txt = tbl2.get_text(" ", strip=True)
+        m16 = re.search(r"(Thứ\s+\S+|Chủ\s+nhật)\s+ngày\s+(\d{2}-\d{2}-\d{4})", full_txt, re.I)
+        if m16:
+            weekday = m16.group(1).strip()
+            date_str = m16.group(2).replace("-", "/")
+        else:
+            date_str = datetime.datetime.now().strftime("%d/%m/%Y")
+        label_map = {
+            "Đặc biệt": "ĐB", "Giải nhất": "G1", "Giải nhì": "G2", "Giải ba": "G3",
+            "Giải tư": "G4", "Giải năm": "G5", "Giải sáu": "G6", "Giải bảy": "G7",
+        }
+        prizes = {k: [] for k in EXPECTED_COUNTS}
+        for tr in tbl2.select("tr"):
+            cells = [c.get_text(" ", strip=True) for c in tr.select("th, td")]
+            if len(cells) < 2:
+                continue
+            if cells[0] == "Ký tự":
+                ma_db = cells[1]
+            elif cells[0] in label_map:
+                prizes[label_map[cells[0]]].extend(re.findall(r"\d+", " ".join(cells[1:])))
 
     total_got = sum(len(v) for v in prizes.values())
     today_str = datetime.datetime.now().strftime("%d/%m/%Y")

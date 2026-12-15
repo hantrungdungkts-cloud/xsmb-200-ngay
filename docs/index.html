@@ -433,6 +433,7 @@
               <tbody id="tbodyLive"></tbody>
             </table>
           </div>
+          <div id="liveDauLoto" style="margin-top:10px;"></div>
         </div>
         <div class="card quick-stats-grid">
           <div>
@@ -1977,6 +1978,7 @@
         </tr>`;
       }).join('');
       document.getElementById('tbodyLive').innerHTML = rows;
+      renderLiveDauLoto(prizes);
       document.getElementById('liveDateLine').textContent =
         `${live.thu || ''}, ${live.ngay || '--'}${live.checked_at ? ` • Cập nhật ${live.checked_at}` : ''}`;
 
@@ -1993,43 +1995,104 @@
       }
     }
 
+    function renderLiveDauLoto(prizes) {
+      const el = document.getElementById('liveDauLoto');
+      if (!el) return;
+      const heads = Array.from({ length: 10 }, () => []);
+      ['ĐB', 'G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7'].forEach(p => {
+        (prizes[p] || []).forEach(num => {
+          if (num && num.length >= 2) {
+            const tail = num.slice(-2);
+            const h = parseInt(tail[0], 10);
+            if (!isNaN(h)) heads[h].push(tail);
+          }
+        });
+      });
+      heads.forEach(arr => arr.sort());
+      const cellHtml = (d) => {
+        const list = heads[d];
+        const val = list.length
+          ? list.join(', ')
+          : '<span style="color:var(--danger); font-size:0.75rem;">Câm</span>';
+        return `<td style="width:28px; font-weight:700; color:var(--gold); text-align:center;">${d}</td><td style="font-size:0.8rem;">${val}</td>`;
+      };
+      const rows = [0, 1, 2, 3, 4].map(i => `<tr>${cellHtml(i)}${cellHtml(i + 5)}</tr>`).join('');
+      el.innerHTML = `
+        <div style="font-size:0.76rem; color:var(--muted); font-weight:700; margin-bottom:4px; text-transform:uppercase;">Bảng Đầu Lô Tô (0–9)</div>
+        <div class="table-wrap" style="max-height:none;">
+          <table>
+            <thead><tr><th style="text-align:center;">Đầu</th><th>Đuôi</th><th style="text-align:center;">Đầu</th><th>Đuôi</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
     function parseKetquaHtml(html) {
       const doc = new DOMParser().parseFromString(html, 'text/html');
-      const table = doc.querySelector('.result-book table');
-      if (!table) throw new Error('Không tìm thấy bảng KQXS trực tuyến');
-      const headerText = (table.textContent || '').replace(/\s+/g, ' ').trim();
-      const mDate = headerText.match(/XSMB\s+(Thứ\s+\d+|Chủ\s+Nhật),\s*(\d{2}\/\d{2}\/\d{4})/i);
       const now = new Date();
       const todayStr = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
-      let weekday = mDate ? mDate[1].trim() : '';
-      let dateStr = mDate ? mDate[2].trim() : '';
-      if (!dateStr) {
-        const mFb = headerText.match(/(\d{2}\/\d{2}\/\d{4})/);
-        dateStr = mFb ? mFb[1] : todayStr;
-      }
-
+      const checkedAt = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
       const expected = { 'ĐB': 1, 'G1': 1, 'G2': 2, 'G3': 6, 'G4': 4, 'G5': 6, 'G6': 3, 'G7': 4 };
       const prizes = { 'ĐB': [], 'G1': [], 'G2': [], 'G3': [], 'G4': [], 'G5': [], 'G6': [], 'G7': [] };
       let maDb = '';
-      let curPrize = null;
+      let weekday = '';
+      let dateStr = '';
 
-      table.querySelectorAll('tr').forEach(tr => {
-        const cells = Array.from(tr.querySelectorAll('th, td')).map(c => (c.textContent || '').replace(/\s+/g, ' ').trim()).filter(Boolean);
-        if (!cells.length) return;
-        const first = cells[0];
-        if (expected[first] !== undefined) {
-          curPrize = first;
-          cells.slice(1).forEach(x => { if (/^\d+$/.test(x)) prizes[curPrize].push(x); });
-        } else if (curPrize && cells.every(c => /^\d+$/.test(c))) {
-          prizes[curPrize].push(...cells);
-        } else if (cells.length === 1 && (first.includes('ML') || first.includes('-')) && !first.includes('XSMB')) {
-          maDb = first;
+      const kq16Table = doc.querySelector('#result_tab_mb');
+      const kqVnTable = doc.querySelector('.result-book table');
+
+      if (kq16Table) {
+        const labelMap = {
+          'Đặc biệt': 'ĐB', 'Giải nhất': 'G1', 'Giải nhì': 'G2', 'Giải ba': 'G3',
+          'Giải tư': 'G4', 'Giải năm': 'G5', 'Giải sáu': 'G6', 'Giải bảy': 'G7'
+        };
+        const fullTxt = (kq16Table.textContent || '').replace(/\s+/g, ' ').trim();
+        const m16 = fullTxt.match(/(Thứ\s+\S+|Chủ\s+nhật)\s+ngày\s+(\d{2}-\d{2}-\d{4})/i);
+        if (m16) {
+          weekday = m16[1].trim();
+          dateStr = m16[2].replace(/-/g, '/');
         }
-      });
+        kq16Table.querySelectorAll('tr').forEach(tr => {
+          const cells = Array.from(tr.querySelectorAll('th, td')).map(c => (c.textContent || '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+          if (cells.length < 2) return;
+          if (cells[0] === 'Ký tự') { maDb = cells[1]; return; }
+          const key = labelMap[cells[0]];
+          if (key) {
+            const nums = cells.slice(1).join(' ').match(/\d+/g) || [];
+            prizes[key].push(...nums);
+          }
+        });
+      } else if (kqVnTable) {
+        const headerText = (kqVnTable.textContent || '').replace(/\s+/g, ' ').trim();
+        const mDate = headerText.match(/XSMB\s+(Thứ\s+\d+|Chủ\s+Nhật),\s*(\d{2}\/\d{2}\/\d{4})/i);
+        weekday = mDate ? mDate[1].trim() : '';
+        dateStr = mDate ? mDate[2].trim() : '';
+        if (!dateStr) {
+          const mFb = headerText.match(/(\d{2}\/\d{2}\/\d{4})/);
+          dateStr = mFb ? mFb[1] : '';
+        }
+        let curPrize = null;
+        kqVnTable.querySelectorAll('tr').forEach(tr => {
+          const cells = Array.from(tr.querySelectorAll('th, td')).map(c => (c.textContent || '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+          if (!cells.length) return;
+          const first = cells[0];
+          if (expected[first] !== undefined) {
+            curPrize = first;
+            cells.slice(1).forEach(x => { if (/^\d+$/.test(x)) prizes[curPrize].push(x); });
+          } else if (curPrize && cells.every(c => /^\d+$/.test(c))) {
+            prizes[curPrize].push(...cells);
+          } else if (cells.length === 1 && (first.includes('ML') || first.includes('-')) && !first.includes('XSMB')) {
+            maDb = first;
+          }
+        });
+      } else {
+        throw new Error('Không tìm thấy bảng KQXS trực tuyến');
+      }
 
+      if (!dateStr) dateStr = todayStr;
       const totalGot = Object.values(prizes).reduce((a, b) => a + b.length, 0);
       const isComplete = Object.keys(expected).every(k => prizes[k].length === expected[k]);
-      const checkedAt = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
       return {
         ngay: dateStr,
         thu: weekday,
@@ -2043,25 +2106,34 @@
     }
 
     async function fetchKetquaHtmlOnline() {
-      const target = 'https://ketqua.vn/so-ket-qua?t=' + Date.now();
-      if (window.AndroidBridge && typeof window.AndroidBridge.fetchUrl === 'function') {
-        const txt = window.AndroidBridge.fetchUrl(target);
-        if (txt && !txt.startsWith('__ERR__:')) return txt;
-      }
-      const proxies = [
-        'https://api.allorigins.win/raw?url=' + encodeURIComponent(target),
-        'https://corsproxy.io/?url=' + encodeURIComponent(target),
+      const targets = [
+        'https://ketqua.vn/so-ket-qua?t=' + Date.now(),
+        'https://ketqua16.net/?t=' + Date.now(),
       ];
-      for (const pUrl of proxies) {
-        try {
-          const r = await fetch(pUrl, { cache: 'no-store' });
-          if (r.ok) {
-            const t = await r.text();
-            if (t.includes('result-book')) return t;
+      if (window.AndroidBridge && typeof window.AndroidBridge.fetchUrl === 'function') {
+        for (const t of targets) {
+          const txt = window.AndroidBridge.fetchUrl(t);
+          if (txt && !txt.startsWith('__ERR__:') && (txt.includes('result-book') || txt.includes('result_tab_mb'))) {
+            return txt;
           }
-        } catch (_) {}
+        }
       }
-      throw new Error('Không kết nối được ketqua.vn');
+      for (const target of targets) {
+        const proxies = [
+          'https://api.allorigins.win/raw?url=' + encodeURIComponent(target),
+          'https://corsproxy.io/?url=' + encodeURIComponent(target),
+        ];
+        for (const pUrl of proxies) {
+          try {
+            const r = await fetch(pUrl, { cache: 'no-store' });
+            if (r.ok) {
+              const t = await r.text();
+              if (t.includes('result-book') || t.includes('result_tab_mb')) return t;
+            }
+          } catch (_) {}
+        }
+      }
+      throw new Error('Không kết nối được ketqua.vn hoặc ketqua16.net');
     }
 
     function recomputeStatsClientSide(records, baseStats) {
