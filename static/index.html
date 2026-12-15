@@ -1209,7 +1209,7 @@
         if (onlyActive && b.thong <= 0) return false;
         if (q && !b.ten_cau.toLowerCase().includes(q)) return false;
         return true;
-      });
+      }).slice(0, 15);
       document.getElementById('tbodyBridgeSym').innerHTML = filteredSym.map((b, idx) => `
         <tr class="clickable-row" onclick="showSymTrace(${idx}, this, true)">
           <td><strong>${b.ten_cau}</strong><div style="color:var(--muted); font-size:0.74rem;">Từ ${b.tu_so}</div></td>
@@ -1225,6 +1225,7 @@
     function renderSTList() {
       sortedST = [...(currentStats.bridges_st || [])].filter(b => b.thong > 0);
       sortedST.sort((a, b) => (b.thong - a.thong) || (b.next_st_pct - a.next_st_pct));
+      sortedST = sortedST.slice(0, 15);
       document.getElementById('tbodyBridgeST').innerHTML = sortedST.map((b, idx) => `
         <tr class="clickable-row" onclick="showSTTrace(${idx}, this, true)">
           <td><strong>${b.vi_tri_1} + ${b.vi_tri_2}</strong></td>
@@ -1237,6 +1238,7 @@
 
       sortedBT = [...(currentStats.bridges_st || [])].filter(b => b.bt_max > 0);
       sortedBT.sort((a, b) => (b.bt_max - a.bt_max) || (b.next_bt_pct - a.next_bt_pct));
+      sortedBT = sortedBT.slice(0, 15);
       document.getElementById('tbodyBridgeBT').innerHTML = sortedBT.map((b, idx) => `
         <tr class="clickable-row" onclick="showBTTrace(${idx}, this, true)">
           <td><strong>${b.vi_tri_1} + ${b.vi_tri_2}</strong></td>
