@@ -526,6 +526,7 @@
 
     <!-- TAB 3: BRIDGES -->
     <div id="tabBridges" class="tab-pane">
+      <div id="bridgeTargetBanner" style="background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.35); border-radius:8px; padding:8px 12px; margin-bottom:12px; font-size:0.84rem; color:var(--text);">📅 Đang xác định kỳ cầu...</div>
       <div class="sub-tabs">
         <button class="sub-btn active" onclick="switchSubTab('subSym', this)">🔄 Cầu Đối Xứng (49 cầu)</button>
         <button class="sub-btn" onclick="switchSubTab('subST', this)">🎯 Cầu Song Thủ</button>
@@ -821,7 +822,7 @@
     <div id="tabInsights" class="tab-pane">
       <div class="card" style="margin-bottom:14px; border-color:rgba(251,191,36,0.45);">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-          <div class="card-title" style="color:var(--gold); margin:0;">🎯 TỔNG KẾT CHỐT SỐ KỲ TỚI (SOI CẦU + BẠC NHỚ)</div>
+          <div id="insightFinalTitle" class="card-title" style="color:var(--gold); margin:0;">🎯 TỔNG KẾT CHỐT SỐ KỲ TỚI (SOI CẦU + BẠC NHỚ)</div>
           <button class="btn-primary" style="padding:5px 12px; font-size:0.78rem;" onclick="fillChotFromInsights(); switchTab('tabChotSo', document.querySelectorAll('.tab-btn')[4]);">⚡ Đưa vào tab Chốt Số</button>
         </div>
         <div id="insightFinalSummary" style="font-size:0.86rem; line-height:1.65;">Đang tổng hợp...</div>
@@ -1050,11 +1051,29 @@
       return Array.from(map.values()).sort((a, b) => toTime(b.ngay) - toTime(a.ngay));
     }
 
+    function getNextDrawInfo(newestStr) {
+      const p = (newestStr || '').split('/');
+      if (p.length !== 3) return { dateStr: '--', label: '--' };
+      const d = new Date(+p[2], +p[1] - 1, +p[0]);
+      d.setDate(d.getDate() + 1);
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const yyyy = d.getFullYear();
+      const thuMap = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+      const dateStr = `${dd}/${mm}/${yyyy}`;
+      return { dateStr, label: `${thuMap[d.getDay()]}, ${dateStr}` };
+    }
+
     function renderAllViews(meta) {
       const m = meta || {};
       const newestShown = allRecords.length ? allRecords[0].ngay : (m.newest_date || '--');
+      const nextDraw = getNextDrawInfo(newestShown);
       document.getElementById('metaLine').textContent =
         `${m.oldest_date || '--'} → ${newestShown} (${allRecords.length || m.count || 0} kỳ) • Cập nhật: ${m.last_updated || '--'}`;
+      const bBanner = document.getElementById('bridgeTargetBanner');
+      if (bBanner) {
+        bBanner.innerHTML = `📅 Dữ liệu kỳ mới nhất: <strong>${newestShown}</strong> → <strong style="color:var(--gold);">Cầu tính cho kỳ ngày: ${nextDraw.label}</strong>`;
+      }
 
       document.getElementById('topDe').innerHTML = (currentStats.top_de || []).slice(0, 6)
         .map(x => `<span class="chip"><strong>${x.so}</strong> (${x.so_lan})</span>`).join('');
@@ -1234,8 +1253,9 @@
 
       const p = currentStats.pascal || {};
       if (p.steps) {
+        const nextDraw = getNextDrawInfo(p.ngay);
         document.getElementById('pascalHeader').textContent =
-          `Kỳ ${p.ngay}: ĐB ${p.db} + G1 ${p.g1} → Bạch thủ: ${p.bach_thu} | Song thủ: ${p.song_thu}`;
+          `Kỳ ${p.ngay}: ĐB ${p.db} + G1 ${p.g1} → Soi cho kỳ ${nextDraw.label} (Bạch thủ: ${p.bach_thu} | Song thủ: ${p.song_thu})`;
         document.getElementById('pascalTriangle').innerHTML = p.steps.map((s, idx) =>
           idx === p.steps.length - 1 ? `<div class="pascal-final">${s}</div>` : `<div>${s}</div>`
         ).join('');
@@ -1579,8 +1599,15 @@
         </div>
       `;
 
+      const newestBase = (allRecords && allRecords[0] && allRecords[0].ngay) || ins.ky_moi_nhat || '--';
+      const nextDraw = getNextDrawInfo(newestBase);
+      const titleEl = document.getElementById('insightFinalTitle');
+      if (titleEl) {
+        titleEl.textContent = `🎯 TỔNG KẾT CHỐT SỐ CHO KỲ ${nextDraw.label.toUpperCase()} (DỰA TRÊN KQ ${newestBase})`;
+      }
+
       document.getElementById('insightSummary').innerHTML = `
-        <div>• <strong>Dữ liệu nền</strong>: Phân tích dựa trên kỳ mới nhất <strong>${ins.ky_moi_nhat || '--'}</strong> (ĐB đuôi <strong>${ins.de_moi_nhat || '--'}</strong>).</div>
+        <div>• <strong>Kỳ tính cầu</strong>: Dựa trên KQ mới nhất <strong>${newestBase}</strong> (ĐB đuôi <strong>${ins.de_moi_nhat || '--'}</strong>) → <strong style="color:var(--gold);">Dự đoán cho kỳ ${nextDraw.label}</strong>.</div>
         <div>• <strong>Tín hiệu thống kê</strong>: Tỷ lệ Đề rơi lại Lô hôm sau đạt <strong>${ins.de_roi_rate || 0}%</strong>; Cầu Pascal hiện ra <strong>${p.song_thu || '--'}</strong> (K3N đạt <strong>${k3.st_rate || 0}%</strong>).</div>
         <div>• <strong>Cầu đối xứng nổi bật</strong>: ${symTop || 'Đang cập nhật'}.</div>
         <div style="color:var(--muted); font-size:0.8rem; margin-top:6px;">
@@ -1643,8 +1670,10 @@
     function renderSoiCauDe() {
       const sd = currentStats.soi_cau_de || {};
       if (!sd.count) return;
+      const newestDe = (allRecords && allRecords[0] && allRecords[0].ngay) || sd.newest_date || '--';
+      const nextDe = getNextDrawInfo(newestDe);
       document.getElementById('de600Header').textContent =
-        `👑 Nhận Định & Chốt Cầu Đề (${sd.oldest_date} → ${sd.newest_date} • ĐB mới nhất: ${sd.latest_de})`;
+        `👑 Nhận Định & Chốt Cầu Đề cho kỳ ${nextDe.label} (KQ nền: ${newestDe} • ĐB: ${sd.latest_de})`;
 
       const deIns = (currentStats.insights || {}).de_analysis || {};
       const topChams = (deIns.cham || []).slice(0, 3);
