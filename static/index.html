@@ -356,8 +356,8 @@
       .actions button, .actions .btn { flex: 1; justify-content: center; padding: 8px 10px; font-size: 0.82rem; }
       .tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding-bottom: 8px; }
       .tab-btn { padding: 8px 2px; font-size: 0.68rem; text-align: center; justify-content: center; white-space: normal; line-height: 1.2; }
-      .sub-tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
-      .sub-btn { padding: 8px 6px; font-size: 0.75rem; text-align: center; justify-content: center; white-space: normal; line-height: 1.25; min-height: 40px; }
+      .sub-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+      .sub-btn { padding: 7px 11px; font-size: 0.78rem; text-align: center; justify-content: center; white-space: nowrap; flex-shrink: 0; }
       .toolbar { padding: 8px 10px; gap: 8px; }
       .toolbar input, .toolbar select { width: 100% !important; min-width: 0 !important; font-size: 0.84rem; }
       .search-info { margin-left: 0; width: 100%; font-size: 0.78rem; }
@@ -839,7 +839,7 @@
           <div class="table-wrap" style="max-height:58vh;">
             <table>
               <thead>
-                <tr><th>Số</th><th>% Hội tụ</th><th>% Bạc nhớ</th><th>Tần suất / Gan</th><th>Cơ sở nhận định</th></tr>
+                <tr><th>Số</th><th>Tỉ lệ</th><th>Tần suất</th><th>Cơ sở</th></tr>
               </thead>
               <tbody id="tbodyInsightBT"></tbody>
             </table>
@@ -847,11 +847,11 @@
         </div>
 
         <div class="card">
-          <div class="card-title">Top 10 Cặp Song Thủ Lô (AB–BA) + Tỉ lệ Bạc nhớ</div>
+          <div class="card-title">Top 10 Cặp Song Thủ Lô (AB–BA)</div>
           <div class="table-wrap" style="max-height:44vh; margin-bottom:14px;">
             <table>
               <thead>
-                <tr><th>Cặp số</th><th>% Hội tụ</th><th>% Bạc nhớ</th><th>Cơ sở nhận định</th></tr>
+                <tr><th>Cặp số</th><th>Tỉ lệ</th><th>Cơ sở</th></tr>
               </thead>
               <tbody id="tbodyInsightST"></tbody>
             </table>
@@ -1574,29 +1574,26 @@
       const d40 = daPre.dan_de_40 || [];
 
       document.getElementById('insightFinalSummary').innerHTML = `
-        <div style="display:grid; gap:8px;">
-          <div>
-            • <strong style="color:var(--muted);">1 Bạch Thủ Lô đẹp:</strong>
-            ${bestBT ? `<span class="badge-hit" style="font-size:0.9rem;">${bestBT.so}</span> <span style="color:var(--muted); font-size:0.78rem;">(Hội tụ ${bestBT.ti_le_hoi_tu}%${bestBT.ti_le_bac_nho ? ` • Bạc nhớ ${bestBT.ti_le_bac_nho}%` : ''})</span>` : '--'}
+        <div class="quick-stats-grid" style="margin-bottom:10px;">
+          <div style="background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:8px 10px;">
+            <div style="font-size:0.75rem; color:var(--muted);">1 Bạch Thủ Lô đẹp</div>
+            <div style="margin-top:4px;">
+              ${bestBT ? `<span class="badge-hit" style="font-size:1rem;">${bestBT.so}</span> <span style="color:var(--muted); font-size:0.76rem;">Hội tụ ${bestBT.ti_le_hoi_tu}%${bestBT.ti_le_bac_nho ? ` • BN ${bestBT.ti_le_bac_nho}%` : ''}</span>` : '--'}
+            </div>
           </div>
-          <div>
-            • <strong style="color:var(--muted);">2 Cặp Song Thủ Lô đẹp:</strong>
-            ${bestST.length ? bestST.map(s => `<span class="badge-lon" style="margin-right:6px;">${s.cap}</span><span style="color:var(--muted); font-size:0.76rem; margin-right:8px;">(${s.ti_le_hoi_tu}%)</span>`).join('') : '--'}
+          <div style="background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:8px 10px;">
+            <div style="font-size:0.75rem; color:var(--muted);">2 Cặp Song Thủ Lô đẹp</div>
+            <div style="margin-top:4px;">
+              ${bestST.length ? bestST.map(s => `<span class="badge-lon" style="margin-right:4px;">${s.cap}</span><span style="color:var(--muted); font-size:0.74rem; margin-right:6px;">(${s.ti_le_hoi_tu}%)</span>`).join('') : '--'}
+            </div>
           </div>
-          <div>
-            • <strong style="color:var(--muted);">Dàn Lô 10 số đẹp nhất:</strong>
-            <strong style="color:var(--gold); letter-spacing:1px;">${danLo10.join(' - ') || '--'}</strong>
-          </div>
-          <div>
-            • <strong style="color:var(--muted);">Dàn Đề 10 số đẹp:</strong>
-            <strong style="color:var(--danger); letter-spacing:1px;">${d10.join(' - ') || '--'}</strong>
-          </div>
-          <div style="border-top:1px dashed var(--border); padding-top:8px; margin-top:2px; display:grid; gap:6px; font-size:0.82rem;">
-            <div><strong style="color:var(--gold);">▸ Dàn Đề 5 số:</strong> <span>${d5.join(', ') || '--'}</span></div>
-            <div><strong style="color:var(--gold);">▸ Dàn Đề 10 số:</strong> <span>${d10.join(', ') || '--'}</span></div>
-            <div><strong style="color:var(--sky);">▸ Dàn Đề 20 số:</strong> <span>${d20.join(', ') || '--'}</span></div>
-            <div><strong style="color:var(--muted);">▸ Dàn Đề 40 số:</strong> <span style="color:var(--text);">${d40.join(', ') || '--'}</span></div>
-          </div>
+        </div>
+        <div style="background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:9px 10px; display:grid; gap:6px; font-size:0.82rem; line-height:1.5;">
+          <div><strong style="color:var(--gold);">▸ Dàn Lô 10 số:</strong> <span style="letter-spacing:0.5px;">${danLo10.join(' - ') || '--'}</span></div>
+          <div><strong style="color:var(--danger);">▸ Dàn Đề 5 số:</strong> <span>${d5.join(', ') || '--'}</span></div>
+          <div><strong style="color:var(--danger);">▸ Dàn Đề 10 số đẹp:</strong> <span style="font-weight:700;">${d10.join(', ') || '--'}</span></div>
+          <div><strong style="color:var(--sky);">▸ Dàn Đề 20 số:</strong> <span>${d20.join(', ') || '--'}</span></div>
+          <div><strong style="color:var(--muted);">▸ Dàn Đề 40 số:</strong> <span style="color:var(--text);">${d40.join(', ') || '--'}</span></div>
         </div>
       `;
 
@@ -1614,24 +1611,23 @@
       document.getElementById('tbodyInsightBT').innerHTML = (ins.top_bt || []).map(x => `
         <tr>
           <td><strong style="color:var(--gold); font-size:1rem;">${x.so}</strong></td>
-          <td>
+          <td style="white-space:nowrap;">
             <span class="badge-hit">${x.ti_le_hoi_tu}%</span>
-            <div style="height:4px; background:#0f172a; border-radius:4px; margin-top:4px; width:56px;">
-              <div style="height:4px; background:var(--accent); border-radius:4px; width:${x.ti_le_hoi_tu}%;"></div>
-            </div>
+            ${x.ti_le_bac_nho ? `<div style="color:var(--gold); font-size:0.72rem; margin-top:2px;">BN ${x.ti_le_bac_nho}%</div>` : ''}
           </td>
-          <td><span class="badge-lon">${x.ti_le_bac_nho || '--'}%</span><div style="color:var(--muted); font-size:0.72rem;">${x.bac_nho_chi_tiet || ''}</div></td>
-          <td style="white-space:nowrap;">${x.tan_suat} lần<div style="color:var(--muted); font-size:0.74rem;">Gan ${x.gan}n</div></td>
-          <td style="font-size:0.8rem;">${x.ly_do}</td>
+          <td style="white-space:nowrap;">${x.tan_suat} lần<div style="color:var(--muted); font-size:0.72rem;">Gan ${x.gan}n</div></td>
+          <td style="font-size:0.76rem; color:var(--muted);">${x.ly_do}</td>
         </tr>
       `).join('');
 
       document.getElementById('tbodyInsightST').innerHTML = (ins.top_st || []).map(x => `
         <tr>
           <td><strong style="color:var(--sky); font-size:0.95rem; white-space:nowrap;">${x.cap}</strong></td>
-          <td><span class="badge-hit">${x.ti_le_hoi_tu}%</span></td>
-          <td><span class="badge-lon">${x.ti_le_bac_nho || '--'}%</span><div style="color:var(--muted); font-size:0.72rem;">${x.bac_nho_chi_tiet || ''}</div></td>
-          <td style="font-size:0.8rem;">${x.ly_do}</td>
+          <td style="white-space:nowrap;">
+            <span class="badge-hit">${x.ti_le_hoi_tu}%</span>
+            ${x.ti_le_bac_nho ? `<div style="color:var(--gold); font-size:0.72rem; margin-top:2px;">BN ${x.ti_le_bac_nho}%</div>` : ''}
+          </td>
+          <td style="font-size:0.76rem; color:var(--muted);">${x.ly_do}</td>
         </tr>
       `).join('');
 
