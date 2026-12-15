@@ -541,7 +541,7 @@
       <div id="subSym" class="sub-pane active">
       <div class="toolbar">
           <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:0.86rem;">
-            <input type="checkbox" id="chkSymActive" onchange="renderSymList()" />
+            <input type="checkbox" id="chkSymActive" checked onchange="renderSymList()" />
             Chỉ hiện cầu đang thông (&ge; 1 ngày)
           </label>
           <input type="text" id="filterSym" placeholder="Lọc tên giải (VD: ĐB, G5, G7)..." oninput="renderSymList()" />
@@ -769,52 +769,55 @@
           </div>
         </div>
 
-        <div class="split-layout" style="margin-bottom:14px;">
-          <div class="card">
-            <div class="card-title" id="de10yTuanTitle">1. Bảng Tuần (10 năm)</div>
-            <div id="de10yTuanMeta" style="font-size:0.82rem; margin-bottom:8px;"></div>
-            <div class="chip-list" id="de10yTuanChips" style="margin-bottom:10px;"></div>
-            <div class="table-wrap" style="max-height:30vh;">
-              <table>
-                <thead><tr><th>Ngày</th><th>ĐB</th><th>Bộ</th></tr></thead>
-                <tbody id="tbodyDe10yTuan"></tbody>
-              </table>
+        <details style="margin-bottom:14px;">
+          <summary style="cursor:pointer; padding:10px 14px; background:var(--surface); border:1px solid var(--border); border-radius:10px; font-size:0.84rem; color:var(--muted); font-weight:600;">📚 Xem chi tiết 4 bảng lịch sử 10 năm (Bảng Tuần • Bảng Tháng • Bảng Năm)</summary>
+          <div class="split-layout" style="margin-top:12px; margin-bottom:14px;">
+            <div class="card">
+              <div class="card-title" id="de10yTuanTitle">1. Bảng Tuần (10 năm)</div>
+              <div id="de10yTuanMeta" style="font-size:0.82rem; margin-bottom:8px;"></div>
+              <div class="chip-list" id="de10yTuanChips" style="margin-bottom:10px;"></div>
+              <div class="table-wrap" style="max-height:30vh;">
+                <table>
+                  <thead><tr><th>Ngày</th><th>ĐB</th><th>Bộ</th></tr></thead>
+                  <tbody id="tbodyDe10yTuan"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title" id="de10yThangTitle">2. Bảng Tháng (10 năm)</div>
+              <div id="de10yThangMeta" style="font-size:0.82rem; margin-bottom:8px;"></div>
+              <div class="chip-list" id="de10yThangChips" style="margin-bottom:10px;"></div>
+              <div class="table-wrap" style="max-height:30vh;">
+                <table>
+                  <thead><tr><th>Ngày</th><th>ĐB</th><th>Bộ</th></tr></thead>
+                  <tbody id="tbodyDe10yThang"></tbody>
+                </table>
+              </div>
             </div>
           </div>
 
-          <div class="card">
-            <div class="card-title" id="de10yThangTitle">2. Bảng Tháng (10 năm)</div>
-            <div id="de10yThangMeta" style="font-size:0.82rem; margin-bottom:8px;"></div>
-            <div class="chip-list" id="de10yThangChips" style="margin-bottom:10px;"></div>
-            <div class="table-wrap" style="max-height:30vh;">
-              <table>
-                <thead><tr><th>Ngày</th><th>ĐB</th><th>Bộ</th></tr></thead>
-                <tbody id="tbodyDe10yThang"></tbody>
-              </table>
+          <div class="split-layout">
+            <div class="card">
+              <div class="card-title" id="de10yNamTitle">3. Bảng Năm — Cùng ngày qua các năm (2016–2025)</div>
+              <div class="table-wrap" style="max-height:38vh;">
+                <table>
+                  <thead><tr><th>Năm</th><th>Ngày</th><th>Thứ</th><th>ĐB</th><th>Bộ</th></tr></thead>
+                  <tbody id="tbodyDe10ySameDay"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-title">4. Tổng hợp ĐB từng năm (2016–2026)</div>
+              <div class="table-wrap" style="max-height:38vh;">
+                <table>
+                  <thead><tr><th>Năm</th><th>Kỳ</th><th>Chạm nhiều</th><th>Bộ nhiều</th><th>Đề nhiều</th></tr></thead>
+                  <tbody id="tbodyDe10yYearSum"></tbody>
+                </table>
+              </div>
             </div>
           </div>
-        </div>
-
-        <div class="split-layout">
-          <div class="card">
-            <div class="card-title" id="de10yNamTitle">3. Bảng Năm — Cùng ngày qua các năm (2016–2025)</div>
-            <div class="table-wrap" style="max-height:38vh;">
-              <table>
-                <thead><tr><th>Năm</th><th>Ngày</th><th>Thứ</th><th>ĐB</th><th>Bộ</th></tr></thead>
-                <tbody id="tbodyDe10ySameDay"></tbody>
-              </table>
-            </div>
-          </div>
-          <div class="card">
-            <div class="card-title">4. Tổng hợp ĐB từng năm (2016–2026)</div>
-            <div class="table-wrap" style="max-height:38vh;">
-              <table>
-                <thead><tr><th>Năm</th><th>Kỳ</th><th>Chạm nhiều</th><th>Bộ nhiều</th><th>Đề nhiều</th></tr></thead>
-                <tbody id="tbodyDe10yYearSum"></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
+        </details>
       </div>
     </div>
 
@@ -826,11 +829,7 @@
           <button class="btn-primary" style="padding:5px 12px; font-size:0.78rem;" onclick="fillChotFromInsights(); switchTab('tabChotSo', document.querySelectorAll('.tab-btn')[4]);">⚡ Đưa vào tab Chốt Số</button>
         </div>
         <div id="insightFinalSummary" style="font-size:0.86rem; line-height:1.65;">Đang tổng hợp...</div>
-      </div>
-
-      <div class="card" style="margin-bottom:14px;">
-        <div class="card-title">Nhận định tổng quan &amp; Xác suất tham khảo</div>
-        <div id="insightSummary" style="font-size:0.88rem; line-height:1.6;">Đang phân tích...</div>
+        <div id="insightSummary" style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border); font-size:0.78rem; color:var(--muted); line-height:1.5;"></div>
       </div>
 
       <div class="split-layout" style="margin-bottom:14px;">
@@ -863,12 +862,8 @@
       </div>
 
       <div class="card" style="margin-bottom:14px;">
-        <div class="card-title" id="insightDeTitle">Nhận Định &amp; Tỉ Lệ Về Đề (Chạm • Đầu • Đuôi • Tổng • Bộ số)</div>
-        <div style="margin-bottom:12px;">
-          <span style="font-size:0.84rem; color:var(--muted);">Gợi ý Dàn Đề 10 số hội tụ cao nhất: </span>
-          <span id="insightDanDe10" class="chip-list" style="display:inline-flex; vertical-align:middle;"></span>
-        </div>
-        <div class="quick-stats-grid" style="margin-bottom:14px;">
+        <div class="card-title" id="insightDeTitle">Nhận Định &amp; Tỉ Lệ Về Đề (Chạm • Bộ số)</div>
+        <div class="split-layout" style="margin-bottom:10px;">
           <div class="table-wrap" style="max-height:36vh;">
             <table>
               <thead><tr><th>Chạm ĐB</th><th>Tỉ lệ</th><th>Cơ sở</th></tr></thead>
@@ -877,29 +872,34 @@
           </div>
           <div class="table-wrap" style="max-height:36vh;">
             <table>
-              <thead><tr><th>Đầu ĐB</th><th>Tỉ lệ</th><th>Cơ sở</th></tr></thead>
-              <tbody id="tbodyInDeDau"></tbody>
-            </table>
-          </div>
-          <div class="table-wrap" style="max-height:36vh;">
-            <table>
-              <thead><tr><th>Đuôi ĐB</th><th>Tỉ lệ</th><th>Cơ sở</th></tr></thead>
-              <tbody id="tbodyInDeDuoi"></tbody>
-            </table>
-          </div>
-          <div class="table-wrap" style="max-height:36vh;">
-            <table>
-              <thead><tr><th>Tổng ĐB</th><th>Tỉ lệ</th><th>Cơ sở</th></tr></thead>
-              <tbody id="tbodyInDeTong"></tbody>
+              <thead><tr><th>Bộ số Đề</th><th>Tỉ lệ</th><th>Dàn số trong Bộ</th><th>Cơ sở</th></tr></thead>
+              <tbody id="tbodyInDeBo"></tbody>
             </table>
           </div>
         </div>
-        <div class="table-wrap" style="max-height:36vh;">
-          <table>
-            <thead><tr><th>Bộ số Đề</th><th>Tỉ lệ</th><th>Dàn số trong Bộ</th><th>Cơ sở</th></tr></thead>
-            <tbody id="tbodyInDeBo"></tbody>
-          </table>
-        </div>
+        <details>
+          <summary style="cursor:pointer; font-size:0.8rem; color:var(--muted); font-weight:600; padding-top:4px;">📊 Xem chi tiết Đầu • Đuôi • Tổng ĐB</summary>
+          <div class="quick-stats-grid" style="margin-top:10px;">
+            <div class="table-wrap" style="max-height:36vh;">
+              <table>
+                <thead><tr><th>Đầu ĐB</th><th>Tỉ lệ</th><th>Cơ sở</th></tr></thead>
+                <tbody id="tbodyInDeDau"></tbody>
+              </table>
+            </div>
+            <div class="table-wrap" style="max-height:36vh;">
+              <table>
+                <thead><tr><th>Đuôi ĐB</th><th>Tỉ lệ</th><th>Cơ sở</th></tr></thead>
+                <tbody id="tbodyInDeDuoi"></tbody>
+              </table>
+            </div>
+            <div class="table-wrap" style="max-height:36vh;">
+              <table>
+                <thead><tr><th>Tổng ĐB</th><th>Tỉ lệ</th><th>Cơ sở</th></tr></thead>
+                <tbody id="tbodyInDeTong"></tbody>
+              </table>
+            </div>
+          </div>
+        </details>
       </div>
     </div>
 
@@ -1607,12 +1607,7 @@
       }
 
       document.getElementById('insightSummary').innerHTML = `
-        <div>• <strong>Kỳ tính cầu</strong>: Dựa trên KQ mới nhất <strong>${newestBase}</strong> (ĐB đuôi <strong>${ins.de_moi_nhat || '--'}</strong>) → <strong style="color:var(--gold);">Dự đoán cho kỳ ${nextDraw.label}</strong>.</div>
-        <div>• <strong>Tín hiệu thống kê</strong>: Tỷ lệ Đề rơi lại Lô hôm sau đạt <strong>${ins.de_roi_rate || 0}%</strong>; Cầu Pascal hiện ra <strong>${p.song_thu || '--'}</strong> (K3N đạt <strong>${k3.st_rate || 0}%</strong>).</div>
-        <div>• <strong>Cầu đối xứng nổi bật</strong>: ${symTop || 'Đang cập nhật'}.</div>
-        <div style="color:var(--muted); font-size:0.8rem; margin-top:6px;">
-          * Lưu ý xác suất: Trên thực tế, xác suất ngẫu nhiên của 1 con lô bất kỳ là <strong>23,76%</strong> (cặp song thủ là <strong>41,80%</strong>). Cột <strong>"% Hội tụ"</strong> phản ánh mức độ trùng khớp nhiều cầu &amp; thống kê để hỗ trợ chọn lọc, không phải cam kết trúng tuyệt đối.
-        </div>
+        ĐB rơi lại Lô: <strong>${ins.de_roi_rate || 0}%</strong> • Pascal: <strong>${p.song_thu || '--'}</strong> (K3N ${k3.st_rate || 0}%) • Lưu ý: xác suất ngẫu nhiên 1 lô là 23,76%, song thủ 41,80%.
       `;
 
       document.getElementById('tbodyInsightBT').innerHTML = (ins.top_bt || []).map(x => `
@@ -1646,10 +1641,8 @@
       const da = ins.de_analysis || {};
       if (da.target_label) {
         document.getElementById('insightDeTitle').textContent =
-          `Nhận Định & Tỉ Lệ Về Đề cho ${da.target_label} (Chạm • Đầu • Đuôi • Tổng • Bộ số)`;
+          `Nhận Định & Tỉ Lệ Về Đề cho ${da.target_label} (Chạm • Bộ số)`;
       }
-      document.getElementById('insightDanDe10').innerHTML = (da.dan_de_10 || [])
-        .map(s => `<span class="chip"><strong style="color:var(--danger);">${s}</strong></span>`).join('');
       document.getElementById('tbodyInDeCham').innerHTML = (da.cham || []).map(x => `
         <tr><td><strong style="color:var(--gold);">Chạm ${x.cham}</strong></td><td><span class="badge-hit">${x.ti_le}%</span></td><td style="font-size:0.76rem;">${x.ly_do}</td></tr>
       `).join('');
