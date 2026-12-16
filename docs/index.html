@@ -354,8 +354,8 @@
       .title-block h1 { font-size: 1.05rem; }
       .actions { width: 100%; }
       .actions button, .actions .btn { flex: 1; justify-content: center; padding: 8px 10px; font-size: 0.82rem; }
-      .tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding-bottom: 8px; }
-      .tab-btn { padding: 8px 2px; font-size: 0.68rem; text-align: center; justify-content: center; white-space: normal; line-height: 1.2; }
+      .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding-bottom: 8px; }
+      .tab-btn { padding: 8px 4px; font-size: 0.74rem; text-align: center; justify-content: center; white-space: normal; line-height: 1.2; }
       .sub-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
       .sub-btn { padding: 7px 11px; font-size: 0.78rem; text-align: center; justify-content: center; white-space: nowrap; flex-shrink: 0; }
       .toolbar { padding: 8px 10px; gap: 8px; }
@@ -408,6 +408,7 @@
       <button class="tab-btn" onclick="switchTab('tabBridges', this)">🔗 Soi Cầu</button>
       <button class="tab-btn" onclick="switchTab('tabInsights', this)">💡 Nhận Định</button>
       <button class="tab-btn" onclick="switchTab('tabChotSo', this)">🎯 Chốt Số</button>
+      <button class="tab-btn" onclick="switchTab('tabThamKhao', this)">🌐 Tham Khảo</button>
     </div>
 
     <!-- TAB 1: RESULTS -->
@@ -1000,6 +1001,48 @@
         </div>
       </div>
     </div>
+
+    <!-- TAB 6: THAM KHAO INTERNET -->
+    <div id="tabThamKhao" class="tab-pane">
+      <div class="toolbar">
+        <button class="btn-primary" id="btnRefreshTk" onclick="refreshThamKhao()">🔄 Cập nhật từ Internet</button>
+        <div class="search-info" id="tkUpdatedAt">Nguồn: Ketqua16.net • Soicauxsmb.me • Rongbachkim.net</div>
+      </div>
+
+      <div class="card" style="margin-bottom:14px; border-color:rgba(56,189,248,0.4);">
+        <div class="card-title" style="color:var(--sky);">🔥 Số Trùng Nhiều Nguồn (Internet + Hệ thống mình)</div>
+        <div id="tkConsensus" style="font-size:0.85rem; line-height:1.6;">Đang đối chiếu...</div>
+      </div>
+
+      <div class="split-layout" style="margin-bottom:14px;">
+        <div class="card">
+          <div class="card-title">📊 Ketqua16.net — Cầu Chạy Nhiều Vị Trí Nhất</div>
+          <div id="tkKq16" style="font-size:0.84rem; display:grid; gap:10px;">Đang tải...</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">🏆 Soicauxsmb.me — Top Cao Thủ Phong Độ Cao</div>
+          <div class="table-wrap" style="max-height:48vh;">
+            <table>
+              <thead><tr><th>Cao thủ</th><th>Điểm</th><th>BTL</th><th>STL</th><th>ĐB</th></tr></thead>
+              <tbody id="tbodyTkCaoThu"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔗 Mở Nhanh Các Trang Tham Khảo Uy Tín</div>
+        <div class="chip-list">
+          <a class="btn btn-secondary" href="https://ketqua16.net/cau-loto-bach-thu" target="_blank" rel="noopener">Ketqua16 — Cầu Bạch Thủ</a>
+          <a class="btn btn-secondary" href="https://ketqua16.net/cau-loto" target="_blank" rel="noopener">Ketqua16 — Cầu Song Thủ</a>
+          <a class="btn btn-secondary" href="https://ketqua16.net/cau-giai-dac-biet" target="_blank" rel="noopener">Ketqua16 — Cầu ĐB</a>
+          <a class="btn btn-secondary" href="https://rongbachkim.net/" target="_blank" rel="noopener">Rồng Bạch Kim</a>
+          <a class="btn btn-secondary" href="https://soicauxsmb.me/" target="_blank" rel="noopener">Soi Cầu XSMB Me</a>
+          <a class="btn btn-secondary" href="https://ketqua.vn/" target="_blank" rel="noopener">Ketqua.vn</a>
+        </div>
+      </div>
+    </div>
   </div>
 
   <div class="toast" id="toast"></div>
@@ -1095,14 +1138,17 @@
       renderSoiCauDe();
       renderDe10Nam();
       renderInsights();
+      if (typeof renderThamKhao === 'function') renderThamKhao();
       if (typeof renderChotSummary === 'function') renderChotSummary();
     }
 
+    let currentThamKhao = {};
     let lastLoadedMeta = {};
 
     function applyData(data) {
       allRecords = mergeExtraRecords(data.records || []);
       currentStats = data.stats || {};
+      if (data.tham_khao) currentThamKhao = data.tham_khao;
       lastLoadedMeta = data.meta || {};
       if (allRecords.length && lastLoadedMeta.newest_date && allRecords[0].ngay !== lastLoadedMeta.newest_date) {
         currentStats = recomputeStatsClientSide(allRecords, currentStats);
@@ -2962,6 +3008,160 @@
           <pre style="margin:0; white-space:pre-wrap; font-family:inherit; font-size:0.78rem; color:var(--text);">${h.summary}</pre>
         </div>
       `).join('');
+    }
+
+    function renderThamKhao() {
+      const tk = currentThamKhao || {};
+      const updEl = document.getElementById('tkUpdatedAt');
+      if (updEl && tk.fetched_at) {
+        updEl.textContent = `Cập nhật lúc: ${tk.fetched_at} • Ketqua16.net & Soicauxsmb.me`;
+      }
+      const kq16 = tk.ketqua16 || {};
+      const btArr = kq16.bach_thu || [];
+      const stArr = kq16.song_thu || [];
+      const dbArr = kq16.dac_biet || [];
+      const ctArr = tk.soicauxsmb_cao_thu || [];
+
+      const chipGroup = (title, arr, color) => `
+        <div>
+          <div style="font-size:0.78rem; color:var(--muted); margin-bottom:4px;">${title}:</div>
+          <div class="chip-list">${arr.slice(0, 8).map(x => `<span class="chip"><strong style="color:${color};">${x.cap}</strong> (${x.so_lan} lần)</span>`).join('') || '<span style="color:var(--muted);">Chưa có</span>'}</div>
+        </div>`;
+      const kqEl = document.getElementById('tkKq16');
+      if (kqEl) {
+        kqEl.innerHTML =
+          chipGroup('Cầu Bạch Thủ trùng nhiều vị trí', btArr, 'var(--gold)') +
+          chipGroup('Cầu Song Thủ trùng nhiều vị trí', stArr, 'var(--sky)') +
+          chipGroup('Cầu Giải Đặc Biệt (Đề) trùng nhiều nhất', dbArr, 'var(--danger)');
+      }
+
+      const ctBody = document.getElementById('tbodyTkCaoThu');
+      if (ctBody) {
+        ctBody.innerHTML = ctArr.length ? ctArr.map(c => `
+          <tr>
+            <td><strong>${c.ten}</strong></td>
+            <td><span class="badge-hit">${c.diem}</span></td>
+            <td><strong style="color:var(--gold);">${c.btl}</strong></td>
+            <td style="color:var(--sky);">${c.stl}</td>
+            <td style="font-size:0.76rem; color:var(--muted);">${c.db}</td>
+          </tr>
+        `).join('') : '<tr><td colspan="5" style="color:var(--muted);">Chưa có dữ liệu cao thủ.</td></tr>';
+      }
+
+      // Cross-check consensus between external sources and our own system
+      const counts = {};
+      const sources = {};
+      const addSrc = (num, src) => {
+        if (!/^\d{2}$/.test(num)) return;
+        counts[num] = (counts[num] || 0) + 1;
+        if (!sources[num]) sources[num] = new Set();
+        sources[num].add(src);
+      };
+      btArr.slice(0, 6).forEach(x => (x.cap.match(/\d{2}/g) || []).forEach(n => addSrc(n, 'KQ16-BT')));
+      stArr.slice(0, 5).forEach(x => (x.cap.match(/\d{2}/g) || []).forEach(n => addSrc(n, 'KQ16-ST')));
+      ctArr.slice(0, 5).forEach(c => {
+        (c.btl.match(/\d{2}/g) || []).forEach(n => addSrc(n, 'CaoThủ-BTL'));
+        (c.stl.match(/\d{2}/g) || []).forEach(n => addSrc(n, 'CaoThủ-Lô'));
+      });
+      ((currentStats.insights || {}).top_bt || []).slice(0, 8).forEach(x => addSrc(x.so, 'HệThống'));
+
+      const consensus = Object.keys(sources)
+        .filter(n => sources[n].size >= 2)
+        .sort((a, b) => (sources[b].size - sources[a].size) || (counts[b] - counts[a]))
+        .slice(0, 12);
+
+      const conEl = document.getElementById('tkConsensus');
+      if (conEl) {
+        conEl.innerHTML = consensus.length
+          ? `<div class="chip-list">${consensus.map(n => `<span class="chip"><strong style="color:var(--gold); font-size:0.95rem;">${n}</strong> <span style="color:var(--muted); font-size:0.74rem;">(${Array.from(sources[n]).join(' + ')})</span></span>`).join('')}</div>`
+          : '<span style="color:var(--muted);">Bấm "Cập nhật từ Internet" để đối chiếu số trùng giữa các nguồn.</span>';
+      }
+    }
+
+    async function fetchTextCrossOrigin(url) {
+      if (window.AndroidBridge && typeof window.AndroidBridge.fetchUrl === 'function') {
+        const txt = window.AndroidBridge.fetchUrl(url);
+        if (txt && !txt.startsWith('__ERR__:')) return txt;
+      }
+      const proxies = [
+        'https://api.allorigins.win/raw?url=' + encodeURIComponent(url),
+        'https://corsproxy.io/?url=' + encodeURIComponent(url),
+      ];
+      for (const p of proxies) {
+        try {
+          const r = await fetch(p, { cache: 'no-store' });
+          if (r.ok) return await r.text();
+        } catch (_) {}
+      }
+      return '';
+    }
+
+    async function refreshThamKhao() {
+      const btn = document.getElementById('btnRefreshTk');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Đang tải...'; }
+      try {
+        if (!isStaticMode) {
+          const r = await fetch('/api/thamkhao');
+          if (!r.ok) throw new Error('API lỗi');
+          currentThamKhao = await r.json();
+        } else {
+          const parseKq16 = (html) => {
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const out = [];
+            doc.querySelectorAll('table').forEach(tbl => {
+              if (out.length) return;
+              const txt = (tbl.textContent || '').replace(/\s+/g, ' ');
+              if (txt.includes('xuất hiện')) {
+                const re = /Cặp số\s+([\d\s\-]+?)\s+xuất hiện\s+(\d+)\s+lần/g;
+                let m;
+                while ((m = re.exec(txt)) !== null && out.length < 12) {
+                  out.push({ cap: m[1].trim(), so_lan: parseInt(m[2], 10) });
+                }
+              }
+            });
+            return out;
+          };
+          const [hBt, hSt, hDb, hMe] = await Promise.all([
+            fetchTextCrossOrigin('https://ketqua16.net/cau-loto-bach-thu'),
+            fetchTextCrossOrigin('https://ketqua16.net/cau-loto'),
+            fetchTextCrossOrigin('https://ketqua16.net/cau-giai-dac-biet'),
+            fetchTextCrossOrigin('https://soicauxsmb.me/'),
+          ]);
+          const caoThu = [];
+          if (hMe) {
+            const docMe = new DOMParser().parseFromString(hMe, 'text/html');
+            docMe.querySelectorAll('table').forEach(tbl => {
+              if (caoThu.length) return;
+              if ((tbl.textContent || '').includes('CAO THỦ CHỐT SỐ')) {
+                Array.from(tbl.querySelectorAll('tr')).slice(1, 9).forEach(tr => {
+                  const t = (tr.textContent || '').replace(/\s+/g, ' ').trim();
+                  const mn = t.match(/^([^\s]+)\s+(\d+\s*điểm)/);
+                  const mb = t.match(/BTL:\s*([\d,]+)/);
+                  const ml = t.match(/LÔ:\s*([\d,]+)/);
+                  const md = t.match(/ĐB:\s*([\d,]+)/);
+                  if (mn) caoThu.push({ ten: mn[1], diem: mn[2], btl: mb ? mb[1] : '--', stl: ml ? ml[1] : '--', db: md ? md[1] : '--' });
+                });
+              }
+            });
+          }
+          const now = new Date();
+          currentThamKhao = {
+            fetched_at: `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`,
+            ketqua16: {
+              bach_thu: hBt ? parseKq16(hBt) : ((currentThamKhao.ketqua16 || {}).bach_thu || []),
+              song_thu: hSt ? parseKq16(hSt) : ((currentThamKhao.ketqua16 || {}).song_thu || []),
+              dac_biet: hDb ? parseKq16(hDb) : ((currentThamKhao.ketqua16 || {}).dac_biet || []),
+            },
+            soicauxsmb_cao_thu: caoThu.length ? caoThu : (currentThamKhao.soicauxsmb_cao_thu || []),
+          };
+        }
+        renderThamKhao();
+        showToast('✅ Đã cập nhật số tham khảo từ Internet!');
+      } catch (err) {
+        showToast('Lỗi tải tham khảo: ' + err.message, true);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '🔄 Cập nhật từ Internet'; }
+      }
     }
 
     initChotSo();

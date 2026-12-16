@@ -1854,6 +1854,86 @@ def fetch_live_today():
     }
 
 
+_THAM_KHAO_CACHE = {"ts": 0, "data": None}
+
+
+def fetch_tham_khao_online(force=False):
+    """Tổng hợp số & cầu tham khảo từ các trang uy tín (ketqua16.net, soicauxsmb.me)."""
+    now_ts = time.time()
+    if not force and _THAM_KHAO_CACHE["data"] is not None and (now_ts - _THAM_KHAO_CACHE["ts"] < 900):
+        return _THAM_KHAO_CACHE["data"]
+
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE
+    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
+
+    def get_soup(url):
+        req = urllib.request.Request(url, headers=headers)
+        with urllib.request.urlopen(req, timeout=10, context=ctx) as resp:
+            return BeautifulSoup(resp.read().decode("utf-8", errors="ignore"), "html.parser")
+
+    def parse_kq16_pairs(url):
+        soup = get_soup(url)
+        out = []
+        for tbl in soup.select("table"):
+            txt = tbl.get_text(" ", strip=True)
+            if "xuất hiện" in txt:
+                for m in re.finditer(r"Cặp số\s+([\d\s\-]+?)\s+xuất hiện\s+(\d+)\s+lần", txt):
+                    out.append({"cap": m.group(1).strip(), "so_lan": int(m.group(2))})
+                if out:
+                    break
+        return out[:12]
+
+    kq16_bt, kq16_st, kq16_db, cao_thu = [], [], [], []
+    try:
+        kq16_bt = parse_kq16_pairs("https://ketqua16.net/cau-loto-bach-thu")
+    except Exception:
+        pass
+    try:
+        kq16_st = parse_kq16_pairs("https://ketqua16.net/cau-loto")
+    except Exception:
+        pass
+    try:
+        kq16_db = parse_kq16_pairs("https://ketqua16.net/cau-giai-dac-biet")
+    except Exception:
+        pass
+    try:
+        s_me = get_soup("https://soicauxsmb.me/")
+        for tbl in s_me.select("table"):
+            if "CAO THỦ CHỐT SỐ" in tbl.get_text(" ", strip=True):
+                for tr in tbl.select("tr")[1:9]:
+                    row_txt = tr.get_text(" ", strip=True)
+                    m_name = re.match(r"^([^\s]+)\s+(\d+\s*điểm)", row_txt)
+                    m_btl = re.search(r"BTL:\s*([\d,]+)", row_txt)
+                    m_lo = re.search(r"LÔ:\s*([\d,]+)", row_txt)
+                    m_db = re.search(r"ĐB:\s*([\d,]+)", row_txt)
+                    if m_name:
+                        cao_thu.append({
+                            "ten": m_name.group(1),
+                            "diem": m_name.group(2),
+                            "btl": m_btl.group(1) if m_btl else "--",
+                            "stl": m_lo.group(1) if m_lo else "--",
+                            "db": m_db.group(1) if m_db else "--",
+                        })
+                break
+    except Exception:
+        pass
+
+    result = {
+        "fetched_at": datetime.datetime.now().strftime("%d/%m/%Y %H:%M"),
+        "ketqua16": {
+            "bach_thu": kq16_bt,
+            "song_thu": kq16_st,
+            "dac_biet": kq16_db,
+        },
+        "soicauxsmb_cao_thu": cao_thu,
+    }
+    _THAM_KHAO_CACHE["ts"] = now_ts
+    _THAM_KHAO_CACHE["data"] = result
+    return result
+
+
 def auto_update_loop():
     checked_slots = set()
     while True:
@@ -1903,13 +1983,25 @@ class XSMBHandler(SimpleHTTPRequestHandler):
                     self.send_json(500, {"error": str(e)})
                     return
             stats = compute_stats_and_bridges(records)
-            self.send_json(200, {"meta": meta, "stats": stats, "records": records})
+            try:
+                tk = fetch_tham_khao_online(force=False)
+            except Exception:
+                tk = {}
+            self.send_json(200, {"meta": meta, "stats": stats, "records": records, "tham_khao": tk})
             return
 
         if parsed.path == "/api/live":
             try:
                 live = fetch_live_today()
                 self.send_json(200, live)
+            except Exception as e:
+                self.send_json(500, {"error": str(e)})
+            return
+
+        if parsed.path == "/api/thamkhao":
+            try:
+                tk = fetch_tham_khao_online(force=True)
+                self.send_json(200, tk)
             except Exception as e:
                 self.send_json(500, {"error": str(e)})
             return

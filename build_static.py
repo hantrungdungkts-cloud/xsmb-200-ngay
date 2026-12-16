@@ -7,6 +7,7 @@ from server import (
     CSV_PATH,
     compute_stats_and_bridges,
     fetch_and_update_200_days,
+    fetch_tham_khao_online,
     load_data,
 )
 
@@ -31,7 +32,11 @@ def main():
         records, meta = load_data()
 
     stats = compute_stats_and_bridges(records)
-    payload = {"meta": meta, "stats": stats, "records": records}
+    try:
+        tham_khao = fetch_tham_khao_online(force=True)
+    except Exception:
+        tham_khao = {}
+    payload = {"meta": meta, "stats": stats, "records": records, "tham_khao": tham_khao}
 
     os.makedirs(DOCS_DATA_DIR, exist_ok=True)
     with open(os.path.join(DOCS_DATA_DIR, "payload.json"), "w", encoding="utf-8") as f:
