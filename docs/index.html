@@ -535,7 +535,7 @@
         <button class="sub-btn" onclick="switchSubTab('subPascal', this)">📐 Cầu Pascal (ĐB + G1)</button>
         <button class="sub-btn" onclick="switchSubTab('subBacNho', this)">🧠 Bạc Nhớ</button>
         <button class="sub-btn" onclick="switchSubTab('subDe', this)">👑 Soi Cầu Đề (600n)</button>
-        <button class="sub-btn" onclick="switchSubTab('subDe10Y', this)">📅 Đề 10 Năm (Tuần/Tháng/Năm)</button>
+        <button class="sub-btn" onclick="switchSubTab('subDe10Y', this)">📅 Đề 20 Năm (Tuần/Tháng/Năm)</button>
       </div>
 
       <!-- SUB 1: SYMMETRIC -->
@@ -747,7 +747,7 @@
       <!-- SUB 6: DE 10 NAM (TUAN / THANG / NAM) -->
       <div id="subDe10Y" class="sub-pane">
         <div class="card" style="margin-bottom:14px;">
-          <div class="card-title" id="de10yHeader">Soi Bản Đề 10 Năm (Bảng Tuần • Bảng Tháng • Bảng Năm)</div>
+          <div class="card-title" id="de10yHeader">Soi Bản Đề 20 Năm (Bảng Tuần • Bảng Tháng • Bảng Năm)</div>
           <div class="split-layout">
             <div>
               <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;">Tỉ lệ % về Chạm ĐB (Tổng hợp Tuần + Tháng + Năm):</div>
@@ -771,7 +771,7 @@
         </div>
 
         <details style="margin-bottom:14px;">
-          <summary style="cursor:pointer; padding:10px 14px; background:var(--surface); border:1px solid var(--border); border-radius:10px; font-size:0.84rem; color:var(--muted); font-weight:600;">📚 Xem chi tiết 4 bảng lịch sử 10 năm (Bảng Tuần • Bảng Tháng • Bảng Năm)</summary>
+          <summary style="cursor:pointer; padding:10px 14px; background:var(--surface); border:1px solid var(--border); border-radius:10px; font-size:0.84rem; color:var(--muted); font-weight:600;">📚 Xem chi tiết 4 bảng lịch sử 20 năm (Bảng Tuần • Bảng Tháng • Bảng Năm)</summary>
           <div class="split-layout" style="margin-top:12px; margin-bottom:14px;">
             <div class="card">
               <div class="card-title" id="de10yTuanTitle">1. Bảng Tuần (10 năm)</div>
@@ -1336,7 +1336,7 @@
       const d10 = currentStats.de_10nam || {};
       if (!d10.total_draws) return;
       document.getElementById('de10yHeader').textContent =
-        `Soi Bản Đề 10 Năm (${d10.oldest_date} → ${d10.newest_date} • ${d10.total_draws} kỳ) • Dự báo cho: ${d10.target_label}`;
+        `Soi Bản Đề 20 Năm (${d10.oldest_date} → ${d10.newest_date} • ${d10.total_draws} kỳ) • Dự báo cho: ${d10.target_label}`;
 
       document.getElementById('tbodyDe10yCham').innerHTML = (d10.cham_combined || []).map(x => `
         <tr>
@@ -1427,7 +1427,7 @@
       const d10 = currentStats.de_10nam || {};
       if (!d10.total_draws) return;
       document.getElementById('de10yHeader').textContent =
-        `Soi Bản Đề 10 Năm (${d10.oldest_date} → ${d10.newest_date} • ${d10.total_draws} kỳ) • Dự báo cho: ${d10.target_label}`;
+        `Soi Bản Đề 20 Năm (${d10.oldest_date} → ${d10.newest_date} • ${d10.total_draws} kỳ) • Dự báo cho: ${d10.target_label}`;
 
       document.getElementById('tbodyDe10yCham').innerHTML = (d10.cham_combined || []).map(x => `
         <tr>
@@ -1692,8 +1692,8 @@
             • Cầu Bộ dài nhất: <strong style="color:var(--text);">${bBo[0] ? `${bBo[0].vi_tri_1}+${bBo[0].vi_tri_2} (${bBo[0].thong}n → ${bBo[0].du_bao})` : '--'}</strong>
             &nbsp;|&nbsp; Cầu Chạm dài nhất: <strong style="color:var(--text);">${bCham[0] ? `${bCham[0].vi_tri} (${bCham[0].thong}n → Chạm ${bCham[0].du_bao})` : '--'}</strong>
           </div>
-          ${bnTop ? `<div style="font-size:0.8rem; color:var(--muted);">• Bạc nhớ Đề 10 năm sau ${sd.latest_de} (${bn10.n_de || bn.n || 0} lần): ${bnTop}</div>` : ''}
-          ${bt200.total ? `<div style="background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:7px 10px; font-size:0.78rem; color:var(--muted);">🔬 <strong>Kiểm chứng ${bt200.total} kỳ gần nhất</strong> (Bạc nhớ Bộ 10n + Bảng Tuần + Cầu 600n): Top 3 Chạm ăn <strong style="color:var(--accent);">${bt200.cham3_rate}%</strong> (${bt200.cham3_hits}/${bt200.total}) • Dàn 20s ăn <strong>${bt200.dan20_rate}%</strong> • Dàn 40s ăn <strong>${bt200.dan40_rate}%</strong></div>` : ''}
+          ${bnTop ? `<div style="font-size:0.8rem; color:var(--muted);">• Bạc nhớ Đề 20 năm sau ${sd.latest_de} (${bn10.n_de || bn.n || 0} lần): ${bnTop}</div>` : ''}
+          ${bt200.total ? `<div style="background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:7px 10px; font-size:0.78rem; color:var(--muted);">🔬 <strong>Kiểm chứng ${bt200.total} kỳ gần nhất</strong> (Bạc nhớ Bộ 20n + Bảng Tuần + Cầu 600n): Top 3 Chạm ăn <strong style="color:var(--accent);">${bt200.cham3_rate}%</strong> (${bt200.cham3_hits}/${bt200.total}) • Dàn 20s ăn <strong>${bt200.dan20_rate}%</strong> • Dàn 40s ăn <strong>${bt200.dan40_rate}%</strong></div>` : ''}
         </div>
       `;
 
@@ -1766,7 +1766,7 @@
       const d10 = currentStats.de_10nam || {};
       if (!d10.total_draws) return;
       document.getElementById('de10yHeader').textContent =
-        `Soi Bản Đề 10 Năm (${d10.oldest_date} → ${d10.newest_date} • ${d10.total_draws} kỳ) • Dự báo cho: ${d10.target_label}`;
+        `Soi Bản Đề 20 Năm (${d10.oldest_date} → ${d10.newest_date} • ${d10.total_draws} kỳ) • Dự báo cho: ${d10.target_label}`;
 
       document.getElementById('tbodyDe10yCham').innerHTML = (d10.cham_combined || []).map(x => `
         <tr>
@@ -1849,7 +1849,7 @@
       const d10 = currentStats.de_10nam || {};
       if (!d10.total_draws) return;
       document.getElementById('de10yHeader').textContent =
-        `Soi Bản Đề 10 Năm (${d10.oldest_date} → ${d10.newest_date} • ${d10.total_draws} kỳ) • Dự báo cho: ${d10.target_label}`;
+        `Soi Bản Đề 20 Năm (${d10.oldest_date} → ${d10.newest_date} • ${d10.total_draws} kỳ) • Dự báo cho: ${d10.target_label}`;
 
       document.getElementById('tbodyDe10yCham').innerHTML = (d10.cham_combined || []).map(x => `
         <tr>

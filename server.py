@@ -18,7 +18,7 @@ DATA_DIR = os.path.join(BASE_DIR, "data")
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 JSON_PATH = os.path.join(DATA_DIR, "xsmb_200_ngay.json")
 JSON_600_PATH = os.path.join(DATA_DIR, "xsmb_600_ngay.json")
-JSON_10Y_PATH = os.path.join(DATA_DIR, "xsmb_de_10nam.json")
+JSON_10Y_PATH = os.path.join(DATA_DIR, "xsmb_de_20nam.json")
 CSV_PATH = os.path.join(DATA_DIR, "xsmb_200_ngay.csv")
 META_PATH = os.path.join(DATA_DIR, "meta.json")
 
@@ -1555,7 +1555,7 @@ def compute_stats_and_bridges(records):
     for x in (de_10nam_data.get("cham_combined") or []):
         ch = x["cham"]
         cham_scores[ch] += x["pct_tong_hop"] * 1.4
-        cham_reasons[ch].append(f"10n: {x['pct_tong_hop']}%")
+        cham_reasons[ch].append(f"20n: {x['pct_tong_hop']}%")
     for b in (soi_cau_de_data.get("bridges_cham") or []):
         ch = b["du_bao"]
         cham_scores[ch] += 6.0 * b["thong"] + b["ty_le"] * 0.4
@@ -1564,11 +1564,11 @@ def compute_stats_and_bridges(records):
     for b in (bn10.get("bo_cham_top") or []):
         ch = b["cham"]
         cham_scores[ch] += b["ty_le"] * 0.65
-        cham_reasons[ch].append(f"BN Bộ {bn10.get('latest_bo')} 10n: {b['ty_le']}%")
+        cham_reasons[ch].append(f"BN Bộ {bn10.get('latest_bo')} 20n: {b['ty_le']}%")
     for b in (bn10.get("cham_top") or []):
         ch = b["cham"]
         cham_scores[ch] += b["ty_le"] * 0.45
-        cham_reasons[ch].append(f"BN ĐB {latest_de2} 10n: {b['ty_le']}%")
+        cham_reasons[ch].append(f"BN ĐB {latest_de2} 20n: {b['ty_le']}%")
     for b in ((soi_cau_de_data.get("bac_nho_de") or {}).get("cham_top") or []):
         ch = b["cham"]
         cham_scores[ch] += b["ty_le"] * 0.25
@@ -1622,11 +1622,11 @@ def compute_stats_and_bridges(records):
     for x in ((de_10nam_data.get("bang_tuan") or {}).get("tong_top") or []):
         t = x["tong"]
         tong_scores[t] += x["ty_le"] * 1.5
-        tong_reasons[t].append(f"Tuần 10n: {x['ty_le']}%")
+        tong_reasons[t].append(f"Tuần 20n: {x['ty_le']}%")
     for x in (bn10.get("bo_tong_top") or []):
         t = x["tong"]
         tong_scores[t] += x["ty_le"] * 1.1
-        tong_reasons[t].append(f"BN Bộ {bn10.get('latest_bo')} 10n: {x['ty_le']}%")
+        tong_reasons[t].append(f"BN Bộ {bn10.get('latest_bo')} 20n: {x['ty_le']}%")
     for x in ((soi_cau_de_data.get("bac_nho_de") or {}).get("tong_top") or []):
         t = x["tong"]
         tong_scores[t] += x["ty_le"] * 0.4
@@ -1648,12 +1648,12 @@ def compute_stats_and_bridges(records):
     for x in (de_10nam_data.get("bo_combined") or []):
         bo_key = f"Bộ {x['bo']}"
         bo_scores[bo_key] = x["pct_tong_hop"] * 2.2
-        bo_reasons[bo_key] = [f"10n: {x['pct_tong_hop']}%"]
+        bo_reasons[bo_key] = [f"20n: {x['pct_tong_hop']}%"]
     bo_gan_map = {x["bo"]: x["gan"] for x in (soi_cau_de_data.get("bo_stats") or [])}
     for x in (bn10.get("bo_bo_top") or []):
         bo_key = f"Bộ {x['bo']}"
         bo_scores[bo_key] = bo_scores.get(bo_key, 0.0) + x["ty_le"] * 1.8
-        bo_reasons.setdefault(bo_key, []).append(f"BN Bộ {bn10.get('latest_bo')} 10n: {x['ty_le']}%")
+        bo_reasons.setdefault(bo_key, []).append(f"BN Bộ {bn10.get('latest_bo')} 20n: {x['ty_le']}%")
     for b_code, g_val in bo_gan_map.items():
         if g_val >= 16:
             bo_key = f"Bộ {b_code}"
