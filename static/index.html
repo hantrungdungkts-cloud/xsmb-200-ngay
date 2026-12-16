@@ -1009,15 +1009,27 @@
         <div class="search-info" id="tkUpdatedAt">Nguồn: Ketqua16.net • Soicauxsmb.me • Rongbachkim.net</div>
       </div>
 
-      <div class="card" style="margin-bottom:14px; border-color:rgba(56,189,248,0.4);">
-        <div class="card-title" style="color:var(--sky);">🔥 Số Trùng Nhiều Nguồn (Internet + Hệ thống mình)</div>
-        <div id="tkConsensus" style="font-size:0.85rem; line-height:1.6;">Đang đối chiếu...</div>
+      <div class="card" style="margin-bottom:14px; border-color:rgba(251,191,36,0.45);">
+        <div class="card-title" style="color:var(--gold);">📋 Bảng Tổng Kết Cho Số Từ Các Nguồn Internet</div>
+        <div class="table-wrap" style="max-height:none; margin-bottom:10px;">
+          <table>
+            <thead><tr><th>Nguồn</th><th>Bạch thủ / Nổi bật</th><th>Song thủ</th><th>Đề / Lưu ý</th></tr></thead>
+            <tbody id="tbodyTkSummary"></tbody>
+          </table>
+        </div>
+        <div style="font-size:0.8rem; color:var(--sky); font-weight:700; margin-bottom:4px;">🔥 Số Trùng Nhiều Nguồn (Internet + Hệ thống mình):</div>
+        <div id="tkConsensus" style="font-size:0.84rem; line-height:1.6;">Đang đối chiếu...</div>
       </div>
 
       <div class="split-layout" style="margin-bottom:14px;">
         <div class="card">
-          <div class="card-title">📊 Ketqua16.net — Cầu Chạy Nhiều Vị Trí Nhất</div>
-          <div id="tkKq16" style="font-size:0.84rem; display:grid; gap:10px;">Đang tải...</div>
+          <div class="card-title">🐉 Rồng Bạch Kim — Cầu Đẹp Đang Chạy</div>
+          <div class="table-wrap" style="max-height:48vh;">
+            <table>
+              <thead><tr><th>Cặp số</th><th>Loại</th><th>Thông</th><th>Vị trí</th></tr></thead>
+              <tbody id="tbodyTkRbk"></tbody>
+            </table>
+          </div>
         </div>
 
         <div class="card">
@@ -1031,15 +1043,22 @@
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-title">🔗 Mở Nhanh Các Trang Tham Khảo Uy Tín</div>
-        <div class="chip-list">
-          <a class="btn btn-secondary" href="https://ketqua16.net/cau-loto-bach-thu" target="_blank" rel="noopener">Ketqua16 — Cầu Bạch Thủ</a>
-          <a class="btn btn-secondary" href="https://ketqua16.net/cau-loto" target="_blank" rel="noopener">Ketqua16 — Cầu Song Thủ</a>
-          <a class="btn btn-secondary" href="https://ketqua16.net/cau-giai-dac-biet" target="_blank" rel="noopener">Ketqua16 — Cầu ĐB</a>
-          <a class="btn btn-secondary" href="https://rongbachkim.net/" target="_blank" rel="noopener">Rồng Bạch Kim</a>
-          <a class="btn btn-secondary" href="https://soicauxsmb.me/" target="_blank" rel="noopener">Soi Cầu XSMB Me</a>
-          <a class="btn btn-secondary" href="https://ketqua.vn/" target="_blank" rel="noopener">Ketqua.vn</a>
+      <div class="split-layout" style="margin-bottom:14px;">
+        <div class="card">
+          <div class="card-title">📊 Ketqua16.net — Cầu Chạy Nhiều Vị Trí Nhất</div>
+          <div id="tkKq16" style="font-size:0.84rem; display:grid; gap:10px;">Đang tải...</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">⚠️ Ketqua.vn — Top Lô Gan Cần Lưu Ý</div>
+          <div id="tkKqvnGan" class="chip-list" style="margin-bottom:12px;">Đang tải...</div>
+          <div class="card-title">🔗 Mở Nhanh Các Trang</div>
+          <div class="chip-list">
+            <a class="btn btn-secondary" href="https://ketqua16.net/cau-loto-bach-thu" target="_blank" rel="noopener">Ketqua16</a>
+            <a class="btn btn-secondary" href="https://rongbachkim.net/soi-cau-mien-bac.html" target="_blank" rel="noopener">Rồng Bạch Kim</a>
+            <a class="btn btn-secondary" href="https://soicauxsmb.me/" target="_blank" rel="noopener">Soicauxsmb.me</a>
+            <a class="btn btn-secondary" href="https://ketqua.vn/thong-ke/loto-gan" target="_blank" rel="noopener">Ketqua.vn</a>
+          </div>
         </div>
       </div>
     </div>
@@ -3014,14 +3033,73 @@
       const tk = currentThamKhao || {};
       const updEl = document.getElementById('tkUpdatedAt');
       if (updEl && tk.fetched_at) {
-        updEl.textContent = `Cập nhật lúc: ${tk.fetched_at} • Ketqua16.net & Soicauxsmb.me`;
+        updEl.textContent = `Cập nhật lúc: ${tk.fetched_at} • 4 nguồn Internet`;
       }
       const kq16 = tk.ketqua16 || {};
       const btArr = kq16.bach_thu || [];
       const stArr = kq16.song_thu || [];
       const dbArr = kq16.dac_biet || [];
+      const rbkArr = tk.rongbachkim || [];
       const ctArr = tk.soicauxsmb_cao_thu || [];
+      const ganArr = tk.ketqua_vn_gan || [];
 
+      // 1. Summary comparison table across all 4 sources + our system
+      const ins = currentStats.insights || {};
+      const sysBt = ((ins.top_bt || [])[0] || {}).so || '--';
+      const sysSt = (ins.top_st || []).slice(0, 2).map(x => x.cap).join(', ') || '--';
+      const sysDe = ((ins.de_analysis || {}).dan_de_5 || []).join(', ') || '--';
+      const rbkLo = rbkArr.filter(x => x.loai === 'Lô').slice(0, 3).map(x => `${x.cap} (${x.ngay}n)`).join(', ') || '--';
+      const rbk2N = rbkArr.filter(x => x.loai === '2 Nháy').slice(0, 2).map(x => x.cap).join(', ') || '--';
+      const rbkDb = rbkArr.filter(x => x.loai === 'ĐB').slice(0, 2).map(x => x.cap).join(', ') || '--';
+      const ctTop = ctArr[0];
+      const sumBody = document.getElementById('tbodyTkSummary');
+      if (sumBody) {
+        sumBody.innerHTML = `
+          <tr>
+            <td><strong>Hệ thống (600n/20y)</strong></td>
+            <td><span class="badge-hit">${sysBt}</span></td>
+            <td style="color:var(--sky);">${sysSt}</td>
+            <td style="font-size:0.78rem; color:var(--danger);">${sysDe}</td>
+          </tr>
+          <tr>
+            <td><strong>Ketqua16.net</strong></td>
+            <td style="color:var(--gold);">${btArr.slice(0, 3).map(x => x.cap).join(', ') || '--'}</td>
+            <td style="color:var(--sky);">${stArr.slice(0, 2).map(x => x.cap).join(', ') || '--'}</td>
+            <td style="font-size:0.78rem; color:var(--danger);">${dbArr.slice(0, 2).map(x => x.cap).join(', ') || '--'}</td>
+          </tr>
+          <tr>
+            <td><strong>Rồng Bạch Kim</strong></td>
+            <td style="color:var(--gold);">${rbk2N !== '--' ? '2 Nháy: ' + rbk2N : '--'}</td>
+            <td style="color:var(--sky);">${rbkLo}</td>
+            <td style="font-size:0.78rem; color:var(--muted);">${rbkDb !== '--' ? 'ĐB: ' + rbkDb : 'Lô cầu chạy 3-5n'}</td>
+          </tr>
+          <tr>
+            <td><strong>Soicauxsmb.me</strong></td>
+            <td style="color:var(--gold);">${ctArr.slice(0, 3).map(c => c.btl).join(', ') || '--'}</td>
+            <td style="color:var(--sky);">${ctTop ? ctTop.stl : '--'}</td>
+            <td style="font-size:0.78rem; color:var(--muted);">${ctTop ? ctTop.db : '--'}</td>
+          </tr>
+          <tr>
+            <td><strong>Ketqua.vn (Gan)</strong></td>
+            <td colspan="3" style="font-size:0.78rem; color:var(--muted);">Lưu ý số đang gan: ${ganArr.slice(0, 5).map(g => `<strong style="color:var(--danger);">${g.so}</strong> (${g.gan})`).join(', ') || '--'}</td>
+          </tr>
+        `;
+      }
+
+      // 2. RBK table
+      const rbkBody = document.getElementById('tbodyTkRbk');
+      if (rbkBody) {
+        rbkBody.innerHTML = rbkArr.length ? rbkArr.map(r => `
+          <tr>
+            <td><strong style="color:var(--gold);">${r.cap}</strong></td>
+            <td><span class="${r.loai === 'ĐB' ? 'badge-miss' : (r.loai === '2 Nháy' ? 'badge-lon' : 'badge-hit')}">${r.loai}</span></td>
+            <td>${r.ngay}n</td>
+            <td style="font-size:0.74rem; color:var(--muted);">${r.vi_tri || '--'}</td>
+          </tr>
+        `).join('') : '<tr><td colspan="4" style="color:var(--muted);">Chưa có dữ liệu RBK.</td></tr>';
+      }
+
+      // 3. Ketqua16 & Ketqua.vn Gan
       const chipGroup = (title, arr, color) => `
         <div>
           <div style="font-size:0.78rem; color:var(--muted); margin-bottom:4px;">${title}:</div>
@@ -3033,6 +3111,13 @@
           chipGroup('Cầu Bạch Thủ trùng nhiều vị trí', btArr, 'var(--gold)') +
           chipGroup('Cầu Song Thủ trùng nhiều vị trí', stArr, 'var(--sky)') +
           chipGroup('Cầu Giải Đặc Biệt (Đề) trùng nhiều nhất', dbArr, 'var(--danger)');
+      }
+
+      const ganEl = document.getElementById('tkKqvnGan');
+      if (ganEl) {
+        ganEl.innerHTML = ganArr.length
+          ? ganArr.map(g => `<span class="chip"><strong style="color:var(--danger);">${g.so}</strong> (${g.gan})</span>`).join('')
+          : '<span style="color:var(--muted);">Chưa có dữ liệu lô gan.</span>';
       }
 
       const ctBody = document.getElementById('tbodyTkCaoThu');
@@ -3048,7 +3133,7 @@
         `).join('') : '<tr><td colspan="5" style="color:var(--muted);">Chưa có dữ liệu cao thủ.</td></tr>';
       }
 
-      // Cross-check consensus between external sources and our own system
+      // 4. Cross-check consensus across RBK, KQ16, CaoThu, System
       const counts = {};
       const sources = {};
       const addSrc = (num, src) => {
@@ -3059,6 +3144,7 @@
       };
       btArr.slice(0, 6).forEach(x => (x.cap.match(/\d{2}/g) || []).forEach(n => addSrc(n, 'KQ16-BT')));
       stArr.slice(0, 5).forEach(x => (x.cap.match(/\d{2}/g) || []).forEach(n => addSrc(n, 'KQ16-ST')));
+      rbkArr.slice(0, 10).forEach(r => (r.cap.match(/\d{2}/g) || []).forEach(n => addSrc(n, 'RBK')));
       ctArr.slice(0, 5).forEach(c => {
         (c.btl.match(/\d{2}/g) || []).forEach(n => addSrc(n, 'CaoThủ-BTL'));
         (c.stl.match(/\d{2}/g) || []).forEach(n => addSrc(n, 'CaoThủ-Lô'));
@@ -3121,12 +3207,45 @@
             });
             return out;
           };
-          const [hBt, hSt, hDb, hMe] = await Promise.all([
+          const [hBt, hSt, hDb, hMe, hRbk, hGan] = await Promise.all([
             fetchTextCrossOrigin('https://ketqua16.net/cau-loto-bach-thu'),
             fetchTextCrossOrigin('https://ketqua16.net/cau-loto'),
             fetchTextCrossOrigin('https://ketqua16.net/cau-giai-dac-biet'),
             fetchTextCrossOrigin('https://soicauxsmb.me/'),
+            fetchTextCrossOrigin('https://rongbachkim.net/soi-cau-mien-bac.html'),
+            fetchTextCrossOrigin('https://ketqua.vn/thong-ke/loto-gan'),
           ]);
+          const rbkList = [];
+          if (hRbk) {
+            const docR = new DOMParser().parseFromString(hRbk, 'text/html');
+            const seenR = new Set();
+            docR.querySelectorAll('a').forEach(a => {
+              const href = a.getAttribute('href') || '';
+              if (!href.includes('showcau')) return;
+              const cap = (a.textContent || '').trim();
+              if (!/\d{2}/.test(cap)) return;
+              const mLim = href.match(/limit=(\d+)/);
+              const mNh = href.match(/nhay=(\d+)/);
+              const mDb = href.match(/db=(\d+)/);
+              const mVt = href.match(/vt=([^&]+)/);
+              const loai = (mDb && mDb[1] === '1') ? 'ĐB' : ((mNh && +mNh[1] >= 2) ? '2 Nháy' : 'Lô');
+              const k = `${cap}|${loai}`;
+              if (seenR.has(k) || rbkList.length >= 15) return;
+              seenR.add(k);
+              rbkList.push({ cap: cap.replace(/,/g, ' - '), ngay: mLim ? +mLim[1] : 0, loai, vi_tri: mVt ? mVt[1] : '' });
+            });
+          }
+          const ganList = [];
+          if (hGan) {
+            const docG = new DOMParser().parseFromString(hGan, 'text/html');
+            const tblG = docG.querySelector('table');
+            if (tblG) {
+              Array.from(tblG.querySelectorAll('tr')).slice(1, 13).forEach(tr => {
+                const cs = Array.from(tr.querySelectorAll('th, td')).map(c => (c.textContent || '').trim());
+                if (cs.length >= 2 && /^\d{2}$/.test(cs[0])) ganList.push({ so: cs[0], gan: cs[1], ngay_ve: cs[2] || '' });
+              });
+            }
+          }
           const caoThu = [];
           if (hMe) {
             const docMe = new DOMParser().parseFromString(hMe, 'text/html');
@@ -3152,7 +3271,9 @@
               song_thu: hSt ? parseKq16(hSt) : ((currentThamKhao.ketqua16 || {}).song_thu || []),
               dac_biet: hDb ? parseKq16(hDb) : ((currentThamKhao.ketqua16 || {}).dac_biet || []),
             },
+            rongbachkim: rbkList.length ? rbkList : (currentThamKhao.rongbachkim || []),
             soicauxsmb_cao_thu: caoThu.length ? caoThu : (currentThamKhao.soicauxsmb_cao_thu || []),
+            ketqua_vn_gan: ganList.length ? ganList : (currentThamKhao.ketqua_vn_gan || []),
           };
         }
         renderThamKhao();

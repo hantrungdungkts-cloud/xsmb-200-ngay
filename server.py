@@ -1885,7 +1885,7 @@ def fetch_tham_khao_online(force=False):
                     break
         return out[:12]
 
-    kq16_bt, kq16_st, kq16_db, cao_thu = [], [], [], []
+    kq16_bt, kq16_st, kq16_db, cao_thu, rbk_cau, kqvn_gan = [], [], [], [], [], []
     try:
         kq16_bt = parse_kq16_pairs("https://ketqua16.net/cau-loto-bach-thu")
     except Exception:
@@ -1896,6 +1896,37 @@ def fetch_tham_khao_online(force=False):
         pass
     try:
         kq16_db = parse_kq16_pairs("https://ketqua16.net/cau-giai-dac-biet")
+    except Exception:
+        pass
+    try:
+        s_rbk = get_soup("https://rongbachkim.net/soi-cau-mien-bac.html")
+        seen_rbk = set()
+        for a in s_rbk.select("a"):
+            href = a.get("href") or ""
+            if "showcau" not in href:
+                continue
+            cap = a.get_text(" ", strip=True)
+            if not re.search(r"\d{2}", cap):
+                continue
+            m_lim = re.search(r"limit=(\d+)", href)
+            m_nhay = re.search(r"nhay=(\d+)", href)
+            m_db = re.search(r"db=(\d+)", href)
+            m_vt = re.search(r"vt=([^&]+)", href)
+            limit_v = int(m_lim.group(1)) if m_lim else 0
+            nhay_v = int(m_nhay.group(1)) if m_nhay else 1
+            db_v = int(m_db.group(1)) if m_db else 0
+            loai = "ĐB" if db_v == 1 else ("2 Nháy" if nhay_v >= 2 else "Lô")
+            key = (cap, loai)
+            if key in seen_rbk:
+                continue
+            seen_rbk.add(key)
+            rbk_cau.append({
+                "cap": cap.replace(",", " - "),
+                "ngay": limit_v,
+                "loai": loai,
+                "vi_tri": m_vt.group(1) if m_vt else "",
+            })
+        rbk_cau = rbk_cau[:15]
     except Exception:
         pass
     try:
@@ -1919,6 +1950,20 @@ def fetch_tham_khao_online(force=False):
                 break
     except Exception:
         pass
+    try:
+        s_kq = get_soup("https://ketqua.vn/thong-ke/loto-gan")
+        tbl_g = s_kq.select_one("table")
+        if tbl_g:
+            for tr in tbl_g.select("tr")[1:13]:
+                cells = [c.get_text(" ", strip=True) for c in tr.select("th, td")]
+                if len(cells) >= 2 and re.fullmatch(r"\d{2}", cells[0]):
+                    kqvn_gan.append({
+                        "so": cells[0],
+                        "gan": cells[1],
+                        "ngay_ve": cells[2] if len(cells) > 2 else "",
+                    })
+    except Exception:
+        pass
 
     result = {
         "fetched_at": datetime.datetime.now().strftime("%d/%m/%Y %H:%M"),
@@ -1927,7 +1972,9 @@ def fetch_tham_khao_online(force=False):
             "song_thu": kq16_st,
             "dac_biet": kq16_db,
         },
+        "rongbachkim": rbk_cau,
         "soicauxsmb_cao_thu": cao_thu,
+        "ketqua_vn_gan": kqvn_gan,
     }
     _THAM_KHAO_CACHE["ts"] = now_ts
     _THAM_KHAO_CACHE["data"] = result
