@@ -395,6 +395,129 @@ def compute_de_10nam(fallback_records):
         })
     bo_combined.sort(key=lambda x: x["pct_tong_hop"], reverse=True)
 
+    # 10-year Bạc nhớ Đề (theo ĐB chính xác & theo Bộ ĐB) + Walk-forward Backtest 200 kỳ
+    latest_de2_10y = latest_item["de2"]
+    latest_bo_10y = latest_item["bo"]
+    bn10_de_n = 0
+    bn10_de_next = Counter()
+    bn10_cham_next = Counter()
+    bn10_tong_next = Counter()
+    bn10_bo_next = Counter()
+
+    bo10_n = 0
+    bo10_cham_next = Counter()
+    bo10_tong_next = Counter()
+    bo10_bo_next = Counter()
+
+    for idx_p in range(n - 1):
+        cur_p = parsed[idx_p]
+        nxt_p = parsed[idx_p + 1]
+        if cur_p["de2"] == latest_de2_10y:
+            bn10_de_n += 1
+            bn10_de_next[nxt_p["de2"]] += 1
+            for ch in set(nxt_p["de2"]):
+                bn10_cham_next[ch] += 1
+            bn10_tong_next[nxt_p["tong"]] += 1
+            bn10_bo_next[nxt_p["bo"]] += 1
+        if cur_p["bo"] == latest_bo_10y:
+            bo10_n += 1
+            for ch in set(nxt_p["de2"]):
+                bo10_cham_next[ch] += 1
+            bo10_tong_next[nxt_p["tong"]] += 1
+            bo10_bo_next[nxt_p["bo"]] += 1
+
+    bac_nho_10y = {
+        "total_10y": n,
+        "latest_de": latest_de2_10y,
+        "latest_bo": latest_bo_10y,
+        "n_de": bn10_de_n,
+        "de_top": [{"so": k, "so_lan": v, "ty_le": round(v / max(1, bn10_de_n) * 100, 1)} for k, v in bn10_de_next.most_common(8)],
+        "cham_top": [{"cham": k, "so_lan": v, "ty_le": round(v / max(1, bn10_de_n) * 100, 1)} for k, v in bn10_cham_next.most_common(10)],
+        "tong_top": [{"tong": k, "so_lan": v, "ty_le": round(v / max(1, bn10_de_n) * 100, 1)} for k, v in bn10_tong_next.most_common(10)],
+        "bo_top": [{"bo": k, "so_lan": v, "ty_le": round(v / max(1, bn10_de_n) * 100, 1)} for k, v in bn10_bo_next.most_common(8)],
+        "n_bo": bo10_n,
+        "bo_cham_top": [{"cham": k, "so_lan": v, "ty_le": round(v / max(1, bo10_n) * 100, 1)} for k, v in bo10_cham_next.most_common(10)],
+        "bo_tong_top": [{"tong": k, "so_lan": v, "ty_le": round(v / max(1, bo10_n) * 100, 1)} for k, v in bo10_tong_next.most_common(10)],
+        "bo_bo_top": [{"bo": k, "so_lan": v, "ty_le": round(v / max(1, bo10_n) * 100, 1)} for k, v in bo10_bo_next.most_common(8)],
+    }
+
+    # Walk-forward backtest trên 200 kỳ gần nhất (chỉ dùng dữ liệu quá khứ trước mỗi kỳ)
+    bt_start = max(100, n - 201)
+    bt_total = 0
+    bt_cham3_hits = 0
+    bt_dan20_hits = 0
+    bt_dan40_hits = 0
+    if n > bt_start + 1:
+        bo_cham_trans = {b: Counter() for b in {x["bo"] for x in parsed}}
+        bo_tong_trans = {b: Counter() for b in {x["bo"] for x in parsed}}
+        bo_bo_trans = {b: Counter() for b in {x["bo"] for x in parsed}}
+        bo_cnt_hist = Counter()
+        wd_cham_hist = {w: Counter() for w in range(7)}
+        wd_cnt_hist = Counter()
+        for k_i in range(bt_start):
+            if k_i > 0:
+                pb = parsed[k_i - 1]["bo"]
+                bo_cnt_hist[pb] += 1
+                for ch in set(parsed[k_i]["de2"]):
+                    bo_cham_trans[pb][ch] += 1
+                bo_tong_trans[pb][parsed[k_i]["tong"]] += 1
+                bo_bo_trans[pb][parsed[k_i]["bo"]] += 1
+            wd_cnt_hist[parsed[k_i]["wd"]] += 1
+            for ch in set(parsed[k_i]["de2"]):
+                wd_cham_hist[parsed[k_i]["wd"]][ch] += 1
+
+        for k_i in range(bt_start, n - 1):
+            cur_p = parsed[k_i]
+            nxt_p = parsed[k_i + 1]
+            pb = cur_p["bo"]
+            nw = nxt_p["wd"]
+            # Score cham & numbers using strictly past data
+            ch_sc_bt = {}
+            bc_tot = max(1, bo_cnt_hist[pb])
+            wc_tot = max(1, wd_cnt_hist[nw])
+            for d in range(10):
+                ds = str(d)
+                ch_sc_bt[ds] = (bo_cham_trans[pb][ds] / bc_tot) * 60.0 + (wd_cham_hist[nw][ds] / wc_tot) * 40.0
+            top3_ch = {k for k, _ in sorted(ch_sc_bt.items(), key=lambda x: x[1], reverse=True)[:3]}
+            num_sc_bt = []
+            for num_i in range(100):
+                s2 = f"{num_i:02d}"
+                t_s = str((num_i // 10 + num_i % 10) % 10)
+                b_s = get_bo(s2)
+                sc_n = ch_sc_bt[s2[0]] + ch_sc_bt[s2[1]]
+                sc_n += (bo_tong_trans[pb][t_s] / bc_tot) * 35.0
+                sc_n += (bo_bo_trans[pb][b_s] / bc_tot) * 45.0
+                num_sc_bt.append((s2, sc_n))
+            num_sc_bt.sort(key=lambda x: x[1], reverse=True)
+            dan20_set = {x[0] for x in num_sc_bt[:20]}
+            dan40_set = {x[0] for x in num_sc_bt[:40]}
+            bt_total += 1
+            if nxt_p["de2"][0] in top3_ch or nxt_p["de2"][1] in top3_ch:
+                bt_cham3_hits += 1
+            if nxt_p["de2"] in dan20_set:
+                bt_dan20_hits += 1
+            if nxt_p["de2"] in dan40_set:
+                bt_dan40_hits += 1
+            # Update online history with nxt_p
+            bo_cnt_hist[pb] += 1
+            for ch in set(nxt_p["de2"]):
+                bo_cham_trans[pb][ch] += 1
+            bo_tong_trans[pb][nxt_p["tong"]] += 1
+            bo_bo_trans[pb][nxt_p["bo"]] += 1
+            wd_cnt_hist[nw] += 1
+            for ch in set(nxt_p["de2"]):
+                wd_cham_hist[nw][ch] += 1
+
+    backtest_200 = {
+        "total": bt_total,
+        "cham3_hits": bt_cham3_hits,
+        "cham3_rate": round(bt_cham3_hits / max(1, bt_total) * 100, 1),
+        "dan20_hits": bt_dan20_hits,
+        "dan20_rate": round(bt_dan20_hits / max(1, bt_total) * 100, 1),
+        "dan40_hits": bt_dan40_hits,
+        "dan40_rate": round(bt_dan40_hits / max(1, bt_total) * 100, 1),
+    }
+
     return {
         "total_draws": n,
         "oldest_date": chrono[0]["ngay"],
@@ -435,6 +558,8 @@ def compute_de_10nam(fallback_records):
         },
         "cham_combined": cham_combined,
         "bo_combined": bo_combined[:10],
+        "bac_nho_10y": bac_nho_10y,
+        "backtest_200": backtest_200,
     }
 
 
@@ -1435,10 +1560,19 @@ def compute_stats_and_bridges(records):
         ch = b["du_bao"]
         cham_scores[ch] += 6.0 * b["thong"] + b["ty_le"] * 0.4
         cham_reasons[ch].append(f"Cầu {b['vi_tri']} ({b['thong']}n)")
+    bn10 = de_10nam_data.get("bac_nho_10y") or {}
+    for b in (bn10.get("bo_cham_top") or []):
+        ch = b["cham"]
+        cham_scores[ch] += b["ty_le"] * 0.65
+        cham_reasons[ch].append(f"BN Bộ {bn10.get('latest_bo')} 10n: {b['ty_le']}%")
+    for b in (bn10.get("cham_top") or []):
+        ch = b["cham"]
+        cham_scores[ch] += b["ty_le"] * 0.45
+        cham_reasons[ch].append(f"BN ĐB {latest_de2} 10n: {b['ty_le']}%")
     for b in ((soi_cau_de_data.get("bac_nho_de") or {}).get("cham_top") or []):
         ch = b["cham"]
-        cham_scores[ch] += b["ty_le"] * 0.35
-        cham_reasons[ch].append(f"BN ĐB {latest_de2}: {b['ty_le']}%")
+        cham_scores[ch] += b["ty_le"] * 0.25
+        cham_reasons[ch].append(f"BN 600n: {b['ty_le']}%")
     max_ch_sc = max(cham_scores.values()) or 1.0
     de_cham_picks = []
     for ch, sc in sorted(cham_scores.items(), key=lambda x: x[1], reverse=True)[:5]:
@@ -1489,10 +1623,14 @@ def compute_stats_and_bridges(records):
         t = x["tong"]
         tong_scores[t] += x["ty_le"] * 1.5
         tong_reasons[t].append(f"Tuần 10n: {x['ty_le']}%")
+    for x in (bn10.get("bo_tong_top") or []):
+        t = x["tong"]
+        tong_scores[t] += x["ty_le"] * 1.1
+        tong_reasons[t].append(f"BN Bộ {bn10.get('latest_bo')} 10n: {x['ty_le']}%")
     for x in ((soi_cau_de_data.get("bac_nho_de") or {}).get("tong_top") or []):
         t = x["tong"]
-        tong_scores[t] += x["ty_le"] * 0.5
-        tong_reasons[t].append(f"BN ĐB {latest_de2}: {x['ty_le']}%")
+        tong_scores[t] += x["ty_le"] * 0.4
+        tong_reasons[t].append(f"BN 600n: {x['ty_le']}%")
     max_t_sc = max(tong_scores.values()) or 1.0
     de_tong_picks = [
         {
@@ -1511,6 +1649,16 @@ def compute_stats_and_bridges(records):
         bo_key = f"Bộ {x['bo']}"
         bo_scores[bo_key] = x["pct_tong_hop"] * 2.2
         bo_reasons[bo_key] = [f"10n: {x['pct_tong_hop']}%"]
+    bo_gan_map = {x["bo"]: x["gan"] for x in (soi_cau_de_data.get("bo_stats") or [])}
+    for x in (bn10.get("bo_bo_top") or []):
+        bo_key = f"Bộ {x['bo']}"
+        bo_scores[bo_key] = bo_scores.get(bo_key, 0.0) + x["ty_le"] * 1.8
+        bo_reasons.setdefault(bo_key, []).append(f"BN Bộ {bn10.get('latest_bo')} 10n: {x['ty_le']}%")
+    for b_code, g_val in bo_gan_map.items():
+        if g_val >= 16:
+            bo_key = f"Bộ {b_code}"
+            bo_scores[bo_key] = bo_scores.get(bo_key, 0.0) + min(15.0, g_val * 0.45)
+            bo_reasons.setdefault(bo_key, []).append(f"Gan Bộ {g_val}n")
     for b in (soi_cau_de_data.get("bridges_bo") or []):
         bo_key = b["du_bao"]
         bo_scores[bo_key] = bo_scores.get(bo_key, 0.0) + 12.0 * b["thong"] + b["ty_le"] * 1.2
@@ -1538,8 +1686,10 @@ def compute_stats_and_bridges(records):
                 top_bo_nums.add(num.strip())
 
     bn_de_bonus = {}
+    for item in (bn10.get("de_top") or []):
+        bn_de_bonus[item["so"]] = bn_de_bonus.get(item["so"], 0.0) + round(item.get("ty_le", 0) * 0.35, 2)
     for item in (soi_cau_de_data.get("bac_nho_de", {}).get("de_top") or []):
-        bn_de_bonus[item["so"]] = round(item.get("ty_le", 0) * 0.15, 2)
+        bn_de_bonus[item["so"]] = bn_de_bonus.get(item["so"], 0.0) + round(item.get("ty_le", 0) * 0.15, 2)
 
     dan_de_scores = []
     for i in range(100):
@@ -1569,6 +1719,8 @@ def compute_stats_and_bridges(records):
         "dan_de_10": [x[0] for x in dan_de_scores[:10]],
         "dan_de_20": [x[0] for x in dan_de_scores[:20]],
         "dan_de_40": [x[0] for x in dan_de_scores[:40]],
+        "bac_nho_10y": bn10,
+        "backtest_200": de_10nam_data.get("backtest_200") or {},
     }
 
     return {

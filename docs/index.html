@@ -1669,7 +1669,10 @@
       const bBo = (sd.bridges_bo || []).slice(0, 12);
       const bCham = (sd.bridges_cham || []).slice(0, 12);
       const bn = sd.bac_nho_de || {};
-      const bnTop = (bn.de_top || []).slice(0, 4).map(x => `<strong>${x.so}</strong> (${x.ty_le}%)`).join(', ');
+      const bn10 = deIns.bac_nho_10y || {};
+      const bt200 = deIns.backtest_200 || {};
+      const bn10List = (bn10.de_top || []).slice(0, 5).map(x => `<strong>${x.so}</strong> (${x.ty_le}%)`).join(', ');
+      const bnTop = bn10List || (bn.de_top || []).slice(0, 4).map(x => `<strong>${x.so}</strong> (${x.ty_le}%)`).join(', ');
 
       document.getElementById('de600Concise').innerHTML = `
         <div style="display:grid; gap:8px;">
@@ -1679,7 +1682,7 @@
           </div>
           <div>
             <span style="color:var(--muted);">• Bộ Đề sáng nhất:</span>
-            ${topBos.map(b => `<span class="badge-lon" style="margin-right:4px;">Bộ ${b.bo} (${b.ty_le}%)</span>`).join('') || '--'}
+            ${topBos.map(b => `<span class="badge-lon" style="margin-right:4px;">${b.bo} (${b.ti_le}%)</span>`).join('') || '--'}
           </div>
           <div>
             <span style="color:var(--muted);">• Dàn Đề tinh gọn (10 số):</span>
@@ -1689,7 +1692,8 @@
             • Cầu Bộ dài nhất: <strong style="color:var(--text);">${bBo[0] ? `${bBo[0].vi_tri_1}+${bBo[0].vi_tri_2} (${bBo[0].thong}n → ${bBo[0].du_bao})` : '--'}</strong>
             &nbsp;|&nbsp; Cầu Chạm dài nhất: <strong style="color:var(--text);">${bCham[0] ? `${bCham[0].vi_tri} (${bCham[0].thong}n → Chạm ${bCham[0].du_bao})` : '--'}</strong>
           </div>
-          ${bnTop ? `<div style="font-size:0.8rem; color:var(--muted);">• Bạc nhớ Đề sau ${sd.latest_de}: ${bnTop}</div>` : ''}
+          ${bnTop ? `<div style="font-size:0.8rem; color:var(--muted);">• Bạc nhớ Đề 10 năm sau ${sd.latest_de} (${bn10.n_de || bn.n || 0} lần): ${bnTop}</div>` : ''}
+          ${bt200.total ? `<div style="background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:7px 10px; font-size:0.78rem; color:var(--muted);">🔬 <strong>Kiểm chứng ${bt200.total} kỳ gần nhất</strong> (Bạc nhớ Bộ 10n + Bảng Tuần + Cầu 600n): Top 3 Chạm ăn <strong style="color:var(--accent);">${bt200.cham3_rate}%</strong> (${bt200.cham3_hits}/${bt200.total}) • Dàn 20s ăn <strong>${bt200.dan20_rate}%</strong> • Dàn 40s ăn <strong>${bt200.dan40_rate}%</strong></div>` : ''}
         </div>
       `;
 
