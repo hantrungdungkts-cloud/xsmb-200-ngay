@@ -1073,7 +1073,7 @@
         `${m.oldest_date || '--'} → ${newestShown} (${allRecords.length || m.count || 0} kỳ) • Cập nhật: ${m.last_updated || '--'}`;
       const bBanner = document.getElementById('bridgeTargetBanner');
       if (bBanner) {
-        bBanner.innerHTML = `📅 Dữ liệu kỳ mới nhất: <strong>${newestShown}</strong> → <strong style="color:var(--gold);">Cầu tính cho kỳ ngày: ${nextDraw.label}</strong>`;
+        bBanner.innerHTML = `📅 Dữ liệu kỳ mới nhất: <strong>${newestShown}</strong> → <strong style="color:var(--gold);">Cầu tính cho kỳ ngày: ${nextDraw.label}</strong> <span style="color:var(--muted); font-size:0.78rem;">(Tham số 600 kỳ)</span>`;
       }
 
       document.getElementById('topDe').innerHTML = (currentStats.top_de || []).slice(0, 6)

@@ -729,6 +729,34 @@ def compute_stats_and_bridges(records):
 
     top_gan = sorted(number_table, key=lambda x: x["gan_hien_tai"], reverse=True)[:10]
 
+    # Switch bridge formulas, continuation rates, Pascal & Bac nho to 600 draws
+    recs_600 = list(records)
+    if os.path.exists(JSON_600_PATH):
+        try:
+            with open(JSON_600_PATH, "r", encoding="utf-8") as f:
+                loaded_600 = json.load(f)
+            if loaded_600:
+                existing_dates = {r["ngay"] for r in loaded_600}
+                extra_new = [r for r in records if r["ngay"] not in existing_dates]
+                recs_600 = (extra_new + loaded_600)[:600]
+        except Exception:
+            pass
+    chrono = list(reversed(recs_600))
+    n_days = len(chrono)
+    day_sets = []
+    day_counters = []
+    for r in chrono:
+        s = set()
+        dc = Counter()
+        for nums in r.get("prizes", {}).values():
+            for num in nums:
+                if len(num) >= 2:
+                    two = num[-2:]
+                    s.add(two)
+                    dc[two] += 1
+        day_sets.append(s)
+        day_counters.append(dc)
+
     # Pascal analysis
     bt_hits = 0
     st_hits = 0
@@ -967,17 +995,17 @@ def compute_stats_and_bridges(records):
             st_h = st_streak_hits.get(s, 0)
             item["next_st_pct"] = round(st_h / st_t * 100, 1) if st_t >= 5 else item["st_199_rate"]
             item["next_st_detail"] = (
-                f"{st_h}/{st_t} lần thông {s}n chạy tiếp ngày {s+1}"
+                f"{st_h}/{st_t} lần thông {s}n chạy tiếp ngày {s+1} (600n)"
                 if st_t >= 5
-                else f"Cặp này ăn {item['st_199_hits']}/{item['st_199_total']} ngày (199n)"
+                else f"Cặp này ăn {item['st_199_hits']}/{item['st_199_total']} ngày ({item['st_199_total']}n)"
             )
             bt_t = bt_streak_total.get(b, 0)
             bt_h = bt_streak_hits.get(b, 0)
             item["next_bt_pct"] = round(bt_h / bt_t * 100, 1) if bt_t >= 5 else item["bt_199_rate"]
             item["next_bt_detail"] = (
-                f"{bt_h}/{bt_t} lần thông {b}n chạy tiếp ngày {b+1}"
+                f"{bt_h}/{bt_t} lần thông {b}n chạy tiếp ngày {b+1} (600n)"
                 if bt_t >= 5
-                else f"Chiều {item['bt_pred']} ăn {item['bt_199_hits']}/{item['st_199_total']} ngày (199n)"
+                else f"Chiều {item['bt_pred']} ăn {item['bt_199_hits']}/{item['st_199_total']} ngày ({item['st_199_total']}n)"
             )
             merged_st.append(item)
     merged_st.sort(key=lambda x: (x["thong"], x["bt_max"]), reverse=True)
@@ -1046,9 +1074,9 @@ def compute_stats_and_bridges(records):
             st_h = sym_streak_hits.get(s_sym, 0)
             next_st_pct = round(st_h / st_t * 100, 1) if st_t >= 10 else ty_le
             next_st_detail = (
-                f"{st_h}/{st_t} lần cầu ĐX ở mốc {s_sym}n chạy tiếp ngày {s_sym+1}"
+                f"{st_h}/{st_t} lần cầu ĐX ở mốc {s_sym}n chạy tiếp ngày {s_sym+1} (600n)"
                 if st_t >= 10
-                else f"Cầu này ăn {hits}/{total} ngày (199n)"
+                else f"Cầu này ăn {hits}/{total} ngày ({total}n)"
             )
             # Trace full recent 30 days (newest -> oldest)
             bt_dir = 0 if bt_1 >= bt_2 else 1
@@ -1194,7 +1222,7 @@ def compute_stats_and_bridges(records):
                 for y, cnt in y_counter.most_common(5)
             ]
             all_loto_lookup[x] = top5
-            if x_days >= 25:
+            if x_days >= max(25, n_days // 8):
                 for item in top5[:3]:
                     rule = {
                         "tu_lo": x,
