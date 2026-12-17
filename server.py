@@ -1323,6 +1323,37 @@ def compute_stats_and_bridges(records):
             num_scores[s] += 5.0
             num_reasons[s].append(f"Gan {st_info['gan_hien_tai']}n (max {st_info['gan_cuc_dai']}n)")
 
+    # 5. Tham khảo Internet (Ketqua16, Rồng Bạch Kim, Soicauxsmb.me)
+    try:
+        tk_data = fetch_tham_khao_online(force=False) or {}
+    except Exception:
+        tk_data = {}
+    for item in (tk_data.get("ketqua16", {}).get("bach_thu") or [])[:8]:
+        for num in re.findall(r"\b\d{2}\b", item.get("cap", "")):
+            if num in num_scores:
+                num_scores[num] += 5.0 + min(4.0, item.get("so_lan", 1) * 0.8)
+                num_reasons[num].append(f"KQ16 BT ({item.get('so_lan', 1)} lần)")
+    for item in (tk_data.get("ketqua16", {}).get("song_thu") or [])[:6]:
+        for num in re.findall(r"\b\d{2}\b", item.get("cap", "")):
+            if num in num_scores:
+                num_scores[num] += 4.0
+                num_reasons[num].append("KQ16 ST")
+    for item in (tk_data.get("rongbachkim") or [])[:12]:
+        pts_rbk = 7.0 if item.get("loai") == "2 Nháy" else 5.0
+        for num in re.findall(r"\b\d{2}\b", item.get("cap", "")):
+            if num in num_scores:
+                num_scores[num] += pts_rbk
+                num_reasons[num].append(f"RBK {item.get('loai')} ({item.get('ngay', 0)}n)")
+    for ct in (tk_data.get("soicauxsmb_cao_thu") or [])[:6]:
+        for num in re.findall(r"\b\d{2}\b", ct.get("btl", "")):
+            if num in num_scores:
+                num_scores[num] += 6.0
+                num_reasons[num].append(f"Cao thủ {ct.get('ten')} BTL")
+        for num in re.findall(r"\b\d{2}\b", ct.get("stl", "")):
+            if num in num_scores:
+                num_scores[num] += 3.5
+                num_reasons[num].append(f"Cao thủ {ct.get('ten')} STL")
+
     max_raw_score = max(num_scores.values()) if num_scores else 1.0
     if max_raw_score <= 0:
         max_raw_score = 1.0
@@ -1690,6 +1721,12 @@ def compute_stats_and_bridges(records):
         bn_de_bonus[item["so"]] = bn_de_bonus.get(item["so"], 0.0) + round(item.get("ty_le", 0) * 0.35, 2)
     for item in (soi_cau_de_data.get("bac_nho_de", {}).get("de_top") or []):
         bn_de_bonus[item["so"]] = bn_de_bonus.get(item["so"], 0.0) + round(item.get("ty_le", 0) * 0.15, 2)
+    for item in (tk_data.get("ketqua16", {}).get("dac_biet") or [])[:8]:
+        for num in re.findall(r"\b\d{2}\b", item.get("cap", "")):
+            bn_de_bonus[num] = bn_de_bonus.get(num, 0.0) + 1.5
+    for ct in (tk_data.get("soicauxsmb_cao_thu") or [])[:6]:
+        for num in re.findall(r"\b\d{2}\b", ct.get("db", "")):
+            bn_de_bonus[num] = bn_de_bonus.get(num, 0.0) + 1.2
 
     dan_de_scores = []
     for i in range(100):

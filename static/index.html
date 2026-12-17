@@ -354,8 +354,8 @@
       .title-block h1 { font-size: 1.05rem; }
       .actions { width: 100%; }
       .actions button, .actions .btn { flex: 1; justify-content: center; padding: 8px 10px; font-size: 0.82rem; }
-      .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding-bottom: 8px; }
-      .tab-btn { padding: 8px 4px; font-size: 0.74rem; text-align: center; justify-content: center; white-space: normal; line-height: 1.2; }
+      .tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding-bottom: 8px; }
+      .tab-btn { padding: 8px 2px; font-size: 0.68rem; text-align: center; justify-content: center; white-space: normal; line-height: 1.2; }
       .sub-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
       .sub-btn { padding: 7px 11px; font-size: 0.78rem; text-align: center; justify-content: center; white-space: nowrap; flex-shrink: 0; }
       .toolbar { padding: 8px 10px; gap: 8px; }
@@ -408,7 +408,6 @@
       <button class="tab-btn" onclick="switchTab('tabBridges', this)">🔗 Soi Cầu</button>
       <button class="tab-btn" onclick="switchTab('tabInsights', this)">💡 Nhận Định</button>
       <button class="tab-btn" onclick="switchTab('tabChotSo', this)">🎯 Chốt Số</button>
-      <button class="tab-btn" onclick="switchTab('tabThamKhao', this)">🌐 Tham Khảo</button>
     </div>
 
     <!-- TAB 1: RESULTS -->
@@ -537,6 +536,7 @@
         <button class="sub-btn" onclick="switchSubTab('subBacNho', this)">🧠 Bạc Nhớ</button>
         <button class="sub-btn" onclick="switchSubTab('subDe', this)">👑 Soi Cầu Đề (600n)</button>
         <button class="sub-btn" onclick="switchSubTab('subDe10Y', this)">📅 Đề 20 Năm (Tuần/Tháng/Năm)</button>
+        <button class="sub-btn" onclick="switchSubTab('subThamKhao', this)">🌐 Tham Khảo</button>
       </div>
 
       <!-- SUB 1: SYMMETRIC -->
@@ -821,6 +821,67 @@
           </div>
         </details>
       </div>
+
+      <!-- SUB 7: THAM KHAO INTERNET -->
+      <div id="subThamKhao" class="sub-pane">
+        <div class="toolbar">
+          <button class="btn-primary" id="btnRefreshTk" onclick="refreshThamKhao()">🔄 Cập nhật từ Internet</button>
+          <div class="search-info" id="tkUpdatedAt">Nguồn: Ketqua16.net • Soicauxsmb.me • Rongbachkim.net • Ketqua.vn</div>
+        </div>
+
+        <div class="card" style="margin-bottom:14px; border-color:rgba(251,191,36,0.45);">
+          <div class="card-title" style="color:var(--gold);">📋 Bảng Tổng Kết Cho Số Từ Các Nguồn Internet</div>
+          <div class="table-wrap" style="max-height:none; margin-bottom:10px;">
+            <table>
+              <thead><tr><th>Nguồn</th><th>Bạch thủ / Nổi bật</th><th>Song thủ</th><th>Đề / Lưu ý</th></tr></thead>
+              <tbody id="tbodyTkSummary"></tbody>
+            </table>
+          </div>
+          <div style="font-size:0.8rem; color:var(--sky); font-weight:700; margin-bottom:4px;">🔥 Số Trùng Nhiều Nguồn (Internet + Hệ thống mình):</div>
+          <div id="tkConsensus" style="font-size:0.84rem; line-height:1.6;">Đang đối chiếu...</div>
+        </div>
+
+        <div class="split-layout" style="margin-bottom:14px;">
+          <div class="card">
+            <div class="card-title">🐉 Rồng Bạch Kim — Cầu Đẹp Đang Chạy</div>
+            <div class="table-wrap" style="max-height:48vh;">
+              <table>
+                <thead><tr><th>Cặp số</th><th>Loại</th><th>Thông</th><th>Vị trí</th></tr></thead>
+                <tbody id="tbodyTkRbk"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">🏆 Soicauxsmb.me — Top Cao Thủ Phong Độ Cao</div>
+            <div class="table-wrap" style="max-height:48vh;">
+              <table>
+                <thead><tr><th>Cao thủ</th><th>Điểm</th><th>BTL</th><th>STL</th><th>ĐB</th></tr></thead>
+                <tbody id="tbodyTkCaoThu"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="split-layout" style="margin-bottom:14px;">
+          <div class="card">
+            <div class="card-title">📊 Ketqua16.net — Cầu Chạy Nhiều Vị Trí Nhất</div>
+            <div id="tkKq16" style="font-size:0.84rem; display:grid; gap:10px;">Đang tải...</div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">⚠️ Ketqua.vn — Top Lô Gan Cần Lưu Ý</div>
+            <div id="tkKqvnGan" class="chip-list" style="margin-bottom:12px;">Đang tải...</div>
+            <div class="card-title">🔗 Mở Nhanh Các Trang</div>
+            <div class="chip-list">
+              <a class="btn btn-secondary" href="https://ketqua16.net/cau-loto-bach-thu" target="_blank" rel="noopener">Ketqua16</a>
+              <a class="btn btn-secondary" href="https://rongbachkim.net/soi-cau-mien-bac.html" target="_blank" rel="noopener">Rồng Bạch Kim</a>
+              <a class="btn btn-secondary" href="https://soicauxsmb.me/" target="_blank" rel="noopener">Soicauxsmb.me</a>
+              <a class="btn btn-secondary" href="https://ketqua.vn/thong-ke/loto-gan" target="_blank" rel="noopener">Ketqua.vn</a>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- TAB 4: INSIGHTS -->
@@ -902,6 +963,67 @@
             </div>
           </div>
         </details>
+      </div>
+
+      <!-- SUB 7: THAM KHAO INTERNET -->
+      <div id="subThamKhao" class="sub-pane">
+        <div class="toolbar">
+          <button class="btn-primary" id="btnRefreshTk" onclick="refreshThamKhao()">🔄 Cập nhật từ Internet</button>
+          <div class="search-info" id="tkUpdatedAt">Nguồn: Ketqua16.net • Soicauxsmb.me • Rongbachkim.net • Ketqua.vn</div>
+        </div>
+
+        <div class="card" style="margin-bottom:14px; border-color:rgba(251,191,36,0.45);">
+          <div class="card-title" style="color:var(--gold);">📋 Bảng Tổng Kết Cho Số Từ Các Nguồn Internet</div>
+          <div class="table-wrap" style="max-height:none; margin-bottom:10px;">
+            <table>
+              <thead><tr><th>Nguồn</th><th>Bạch thủ / Nổi bật</th><th>Song thủ</th><th>Đề / Lưu ý</th></tr></thead>
+              <tbody id="tbodyTkSummary"></tbody>
+            </table>
+          </div>
+          <div style="font-size:0.8rem; color:var(--sky); font-weight:700; margin-bottom:4px;">🔥 Số Trùng Nhiều Nguồn (Internet + Hệ thống mình):</div>
+          <div id="tkConsensus" style="font-size:0.84rem; line-height:1.6;">Đang đối chiếu...</div>
+        </div>
+
+        <div class="split-layout" style="margin-bottom:14px;">
+          <div class="card">
+            <div class="card-title">🐉 Rồng Bạch Kim — Cầu Đẹp Đang Chạy</div>
+            <div class="table-wrap" style="max-height:48vh;">
+              <table>
+                <thead><tr><th>Cặp số</th><th>Loại</th><th>Thông</th><th>Vị trí</th></tr></thead>
+                <tbody id="tbodyTkRbk"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">🏆 Soicauxsmb.me — Top Cao Thủ Phong Độ Cao</div>
+            <div class="table-wrap" style="max-height:48vh;">
+              <table>
+                <thead><tr><th>Cao thủ</th><th>Điểm</th><th>BTL</th><th>STL</th><th>ĐB</th></tr></thead>
+                <tbody id="tbodyTkCaoThu"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="split-layout" style="margin-bottom:14px;">
+          <div class="card">
+            <div class="card-title">📊 Ketqua16.net — Cầu Chạy Nhiều Vị Trí Nhất</div>
+            <div id="tkKq16" style="font-size:0.84rem; display:grid; gap:10px;">Đang tải...</div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">⚠️ Ketqua.vn — Top Lô Gan Cần Lưu Ý</div>
+            <div id="tkKqvnGan" class="chip-list" style="margin-bottom:12px;">Đang tải...</div>
+            <div class="card-title">🔗 Mở Nhanh Các Trang</div>
+            <div class="chip-list">
+              <a class="btn btn-secondary" href="https://ketqua16.net/cau-loto-bach-thu" target="_blank" rel="noopener">Ketqua16</a>
+              <a class="btn btn-secondary" href="https://rongbachkim.net/soi-cau-mien-bac.html" target="_blank" rel="noopener">Rồng Bạch Kim</a>
+              <a class="btn btn-secondary" href="https://soicauxsmb.me/" target="_blank" rel="noopener">Soicauxsmb.me</a>
+              <a class="btn btn-secondary" href="https://ketqua.vn/thong-ke/loto-gan" target="_blank" rel="noopener">Ketqua.vn</a>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -998,67 +1120,6 @@
         <div class="card">
           <div class="card-title">📚 Lịch sử Chốt Số đã lưu</div>
           <div id="chotHistoryList" style="font-size:0.83rem; color:var(--muted);">Chưa có phiếu nào được lưu.</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- TAB 6: THAM KHAO INTERNET -->
-    <div id="tabThamKhao" class="tab-pane">
-      <div class="toolbar">
-        <button class="btn-primary" id="btnRefreshTk" onclick="refreshThamKhao()">🔄 Cập nhật từ Internet</button>
-        <div class="search-info" id="tkUpdatedAt">Nguồn: Ketqua16.net • Soicauxsmb.me • Rongbachkim.net</div>
-      </div>
-
-      <div class="card" style="margin-bottom:14px; border-color:rgba(251,191,36,0.45);">
-        <div class="card-title" style="color:var(--gold);">📋 Bảng Tổng Kết Cho Số Từ Các Nguồn Internet</div>
-        <div class="table-wrap" style="max-height:none; margin-bottom:10px;">
-          <table>
-            <thead><tr><th>Nguồn</th><th>Bạch thủ / Nổi bật</th><th>Song thủ</th><th>Đề / Lưu ý</th></tr></thead>
-            <tbody id="tbodyTkSummary"></tbody>
-          </table>
-        </div>
-        <div style="font-size:0.8rem; color:var(--sky); font-weight:700; margin-bottom:4px;">🔥 Số Trùng Nhiều Nguồn (Internet + Hệ thống mình):</div>
-        <div id="tkConsensus" style="font-size:0.84rem; line-height:1.6;">Đang đối chiếu...</div>
-      </div>
-
-      <div class="split-layout" style="margin-bottom:14px;">
-        <div class="card">
-          <div class="card-title">🐉 Rồng Bạch Kim — Cầu Đẹp Đang Chạy</div>
-          <div class="table-wrap" style="max-height:48vh;">
-            <table>
-              <thead><tr><th>Cặp số</th><th>Loại</th><th>Thông</th><th>Vị trí</th></tr></thead>
-              <tbody id="tbodyTkRbk"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-title">🏆 Soicauxsmb.me — Top Cao Thủ Phong Độ Cao</div>
-          <div class="table-wrap" style="max-height:48vh;">
-            <table>
-              <thead><tr><th>Cao thủ</th><th>Điểm</th><th>BTL</th><th>STL</th><th>ĐB</th></tr></thead>
-              <tbody id="tbodyTkCaoThu"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <div class="split-layout" style="margin-bottom:14px;">
-        <div class="card">
-          <div class="card-title">📊 Ketqua16.net — Cầu Chạy Nhiều Vị Trí Nhất</div>
-          <div id="tkKq16" style="font-size:0.84rem; display:grid; gap:10px;">Đang tải...</div>
-        </div>
-
-        <div class="card">
-          <div class="card-title">⚠️ Ketqua.vn — Top Lô Gan Cần Lưu Ý</div>
-          <div id="tkKqvnGan" class="chip-list" style="margin-bottom:12px;">Đang tải...</div>
-          <div class="card-title">🔗 Mở Nhanh Các Trang</div>
-          <div class="chip-list">
-            <a class="btn btn-secondary" href="https://ketqua16.net/cau-loto-bach-thu" target="_blank" rel="noopener">Ketqua16</a>
-            <a class="btn btn-secondary" href="https://rongbachkim.net/soi-cau-mien-bac.html" target="_blank" rel="noopener">Rồng Bạch Kim</a>
-            <a class="btn btn-secondary" href="https://soicauxsmb.me/" target="_blank" rel="noopener">Soicauxsmb.me</a>
-            <a class="btn btn-secondary" href="https://ketqua.vn/thong-ke/loto-gan" target="_blank" rel="noopener">Ketqua.vn</a>
-          </div>
         </div>
       </div>
     </div>
@@ -2519,6 +2580,16 @@
           const pb = stats.pascal.bach_thu;
           addScore(pb, 8, `Pascal BT (${pb})`);
         }
+        const tk = currentThamKhao || {};
+        ((tk.ketqua16 || {}).bach_thu || []).slice(0, 8).forEach(x => {
+          (x.cap.match(/\d{2}/g) || []).forEach(n => addScore(n, 6, `KQ16 BT (${x.so_lan} lần)`));
+        });
+        (tk.rongbachkim || []).slice(0, 12).forEach(r => {
+          (r.cap.match(/\d{2}/g) || []).forEach(n => addScore(n, r.loai === '2 Nháy' ? 7 : 5, `RBK ${r.loai} (${r.ngay}n)`));
+        });
+        (tk.soicauxsmb_cao_thu || []).slice(0, 6).forEach(c => {
+          (c.btl.match(/\d{2}/g) || []).forEach(n => addScore(n, 6, `Cao thủ ${c.ten} BTL`));
+        });
         const ranked = Object.keys(scores).sort((a, b) => scores[b] - scores[a]).slice(0, 10);
         const topScore = ranked.length ? scores[ranked[0]] : 1;
         const ntMap = {};
@@ -3277,7 +3348,8 @@
           };
         }
         renderThamKhao();
-        showToast('✅ Đã cập nhật số tham khảo từ Internet!');
+        renderInsights();
+        showToast('✅ Đã cập nhật số tham khảo & đồng bộ Nhận Định!');
       } catch (err) {
         showToast('Lỗi tải tham khảo: ' + err.message, true);
       } finally {
