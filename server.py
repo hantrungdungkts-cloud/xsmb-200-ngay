@@ -899,7 +899,7 @@ def compute_stats_and_bridges(records):
             bt_hits += 1
         if h_st:
             st_hits += 1
-        if i >= n_days - 16:
+        if i >= n_days - 61:
             hits_txt = format_hits([ab, ba], day_counters[i + 1])
             pascal_recent.append({
                 "ngay_tinh": short_date(r0["ngay"]),
@@ -948,7 +948,7 @@ def compute_stats_and_bridges(records):
             if any(d_bt):
                 k3n_bt_hits += 1
 
-        if i >= n_days - 21:
+        if i >= n_days - 61:
             if d_hits[0] != "Gãy" and d_hits[0] != "Chờ":
                 status = f"Ăn Ngày 1 ({short_date(chrono[i+1]['ngay'])}: {d_hits[0]})"
             elif d_hits[1] != "Gãy" and d_hits[1] != "Chờ":
@@ -1491,7 +1491,7 @@ def compute_stats_and_bridges(records):
         h_st = (d2 in day_sets[i + 1]) or (d2_rev in day_sets[i + 1])
         if h_st:
             de_roi_st_hits += 1
-        if i >= n_days - 16:
+        if i >= n_days - 61:
             hits_txt = format_hits([d2, d2_rev], day_counters[i + 1])
             de_roi_recent.append({
                 "ngay_soi": short_date(chrono[i]["ngay"]),
