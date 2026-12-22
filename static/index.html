@@ -1691,10 +1691,11 @@
       const danLo10 = (ins.top_bt || []).slice(0, 10).map(x => x.so);
       const bestST = (ins.top_st || []).slice(0, 2);
       const daPre = ins.de_analysis || {};
-      const d5 = daPre.dan_de_5 || (daPre.dan_de_10 || []).slice(0, 5);
-      const d10 = daPre.dan_de_10 || [];
-      const d20 = daPre.dan_de_20 || [];
-      const d40 = daPre.dan_de_40 || [];
+      const sortAsc = (arr) => [...(arr || [])].sort((a, b) => a.localeCompare(b));
+      const d5 = sortAsc(daPre.dan_de_5 || (daPre.dan_de_10 || []).slice(0, 5));
+      const d10 = sortAsc(daPre.dan_de_10);
+      const d20 = sortAsc(daPre.dan_de_20);
+      const d40 = sortAsc(daPre.dan_de_40);
 
       document.getElementById('insightFinalSummary').innerHTML = `
         <div class="quick-stats-grid" style="margin-bottom:10px;">
