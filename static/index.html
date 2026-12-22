@@ -1711,6 +1711,13 @@
               ${bestST.length ? bestST.map(s => `<span class="badge-lon" style="margin-right:4px;">${s.cap}</span><span style="color:var(--muted); font-size:0.74rem; margin-right:6px;">(${s.ti_le_hoi_tu}%)</span>`).join('') : '--'}
             </div>
           </div>
+          <div style="background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:8px 10px;">
+            <div style="font-size:0.75rem; color:var(--muted);">📐 Cầu Pascal (ĐB + G1)</div>
+            <div style="margin-top:4px; font-size:0.8rem;">
+              <span class="badge-hit">${p.bach_thu || '--'}</span> <span style="color:var(--muted); font-size:0.72rem;">BT N1 ${p.bt_rate || 0}% • K3N ${k3.bt_rate || 0}%</span>
+              <div style="margin-top:3px;"><span class="badge-lon">${p.song_thu || '--'}</span> <span style="color:var(--muted); font-size:0.72rem;">ST N1 ${p.st_rate || 0}% • K3N ${k3.st_rate || 0}%</span></div>
+            </div>
+          </div>
         </div>
         <div style="background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:9px 10px; display:grid; gap:6px; font-size:0.82rem; line-height:1.5;">
           <div><strong style="color:var(--gold);">▸ Dàn Lô 10 số:</strong> <span style="letter-spacing:0.5px;">${danLo10.join(' - ') || '--'}</span></div>
